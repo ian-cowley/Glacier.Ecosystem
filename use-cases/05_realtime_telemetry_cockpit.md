@@ -2,7 +2,7 @@
 
 ![Real-Time Telemetry Cockpit](assets/uc05_telemetry.jpg)
 
-**Packages:** [`Glacier.Chrono`](https://github.com/ian-cowley/Glacier.Chrono), [`Glacier.Storage`](https://github.com/ian-cowley/Glacier.Storage), [`Glacier.Formats`](https://github.com/ian-cowley/Glacier.Formats), [`Glacier.Polaris`](https://github.com/ian-cowley/Glacier.Polaris), [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot), [`Glacier.Desktop`](https://github.com/ian-cowley/Glacier.Desktop), [`Glacier.Showcase`](https://github.com/ian-cowley/Glacier.Showcase), [`tinypdf-csharp`](https://github.com/ian-cowley/tinypdf-csharp)
+**Packages:** [`Glacier.Chrono`](https://github.com/ian-cowley/Glacier.Chrono), [`Glacier.Storage`](https://github.com/ian-cowley/Glacier.Storage), [`Glacier.Formats`](https://github.com/ian-cowley/Glacier.Formats), [`Glacier.Polaris`](https://github.com/ian-cowley/Glacier.Polaris), [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot), [`Glacier.Graphics`](https://github.com/ian-cowley/Glacier.Graphics), [`Glacier.Desktop`](https://github.com/ian-cowley/Glacier.Desktop), [`Glacier.Showcase`](https://github.com/ian-cowley/Glacier.Showcase)
 
 ## Problem Solved
 
@@ -26,7 +26,7 @@ flowchart LR
     Chrono -->|"Export Arrow / Parquet"| Store["ACID WAL & Formats\nGlacier.Storage & Formats"]
     Chrono -->|"Zero-Copy Span"| Plot["60 FPS LTTB Charts\nGlacier.Plot"]
     Plot --> UI["Desktop / Blazor Cockpit\nGlacier.Desktop & Showcase"]
-    Chrono -->|"Batch Summary"| PDF["Vector PDF Export\ntinypdf-csharp"]
+    Chrono -->|"Batch Summary"| PDF["PDF 1.7 Export\nGlacier.Graphics"]
 
     style Stream fill:#131419,stroke:#8b93a3,color:#e5e7eb
     style Chrono fill:#181a20,stroke:#10b981,color:#e5e7eb
@@ -41,6 +41,6 @@ flowchart LR
 1. Ingest timestamped events into `Glacier.Chrono` using lock-free ring buffers and Gorilla XOR compression.
 2. Persist durable snapshots with `Glacier.Storage` and export historical partitions to Parquet via `Glacier.Formats`.
 3. Render millions of historical points at 60 FPS using `Glacier.Plot` SIMD LTTB decimation inside `Glacier.Desktop` or `Glacier.Showcase`.
-4. Generate batch client summary PDFs at `20,000+` PDFs/sec with `tinypdf-csharp`.
+4. Generate client summary PDFs directly in-process via `Glacier.Graphics` (`Pdf17Writer`).
 
 Explore UI testing and layout patterns in [Track 4: Glacier UIs & Quality Gates](../training/track_04_glacier_uis_testing.md).

@@ -1,9 +1,9 @@
-# Glacier Ecosystem Catalog (49 Public Repositories + Companion Workspace Modules)
+# Glacier Ecosystem Catalog (45 Active Public Repositories)
 
-Every public repository under [`github.com/ian-cowley`](https://github.com/ian-cowley) organized by pillar and dependency tier, alongside companion operational, research, and verification modules in the local Glacier workspace.
+Every active, non-archived public repository under [`github.com/ian-cowley`](https://github.com/ian-cowley) in the Glacier platform (45 repositories across six pillars plus this [`Glacier.Ecosystem`](https://github.com/ian-cowley/Glacier.Ecosystem) hub).
 
 > [!NOTE]
-> All repositories target **.NET 10** (`net10.0`) unless noted otherwise (`Glacier.Strix` targets bare-metal C++20 / Vulkan 1.4 on AMD Strix Point; `Glacier.Video` runs Remotion on TypeScript/React).
+> All repositories target **.NET 10** (`net10.0`) unless noted otherwise (`Glacier.Strix` targets bare-metal C++20 / Vulkan 1.4 on AMD Strix Point).
 
 ---
 
@@ -39,7 +39,7 @@ Every public repository under [`github.com/ian-cowley`](https://github.com/ian-c
 
 ---
 
-## Pillar 3: Deep Learning, Bare-Metal GPU & Distributed Compute (9)
+## Pillar 3: Deep Learning, Bare-Metal GPU & Distributed Compute (8)
 
 ![Pillar 3: Tensors, Bare-Metal GPU & Distributed Compute](assets/pillar_03_gpu.jpg)
 
@@ -53,7 +53,6 @@ Every public repository under [`github.com/ian-cowley`](https://github.com/ian-c
 | **[Glacier.Cluster](https://github.com/ian-cowley/Glacier.Cluster)** | 3 | Distributed DAG scheduler, zero-copy Arrow IPC shuffle bus, and Ring AllReduce collective runtime. |
 | **[Glacier.Strix](https://github.com/ian-cowley/Glacier.Strix)** | 3 | Bare-metal C++20 + Vulkan 1.4 RADV + Zen 5 AVX-512 MoE engine tuned for AMD Strix Point APUs. |
 | **[Glacier.Inference](https://github.com/ian-cowley/Glacier.Inference)** | 3 | Pure C# LLM and MoE inference runtime with GGUF mmap, speculative decoding, and PagedAttention. |
-| **[Glacier.Inference.Distributed](https://github.com/ian-cowley/Glacier.Inference.Distributed)** | 3 | Pipeline-parallel heterogeneous cluster inference and quantized activation transport across GPU nodes. |
 
 ---
 
@@ -76,19 +75,17 @@ Every public repository under [`github.com/ian-cowley`](https://github.com/ian-c
 
 ---
 
-## Pillar 5: Visualization, Media, Desktop, Mobile & IDEs (12)
+## Pillar 5: Visualization, Media, Desktop, Mobile & IDEs (10)
 
 ![Pillar 5: Visualization, Media, Desktop & IDEs](assets/pillar_05_ui.jpg)
 
 | Repository | Tier | Purpose |
 | :--- | :---: | :--- |
 | **[Glacier.Plot](https://github.com/ian-cowley/Glacier.Plot)** | 4 | GPU/SIMD 2D plotting engine rendering 10M+ points at 60–120 FPS with LTTB decimation over `Polaris`/`Tensor`. |
-| **[Glacier.StatsViz](https://github.com/ian-cowley/Glacier.StatsViz)** | 4 | Declarative statistical visualization grammar, Gaussian KDE, violin, and ridge plots. |
 | **[Glacier.Graphics](https://github.com/ian-cowley/Glacier.Graphics)** | 4 | Pure managed 2D vector path engine, analytical rasterizer, TrueType fonts, PNG/JPEG, and PDF 1.7 export. |
 | **[Glacier.Media](https://github.com/ian-cowley/Glacier.Media)** | 3 | Generative audio, image, and video engine (FLUX.1 DiT, Wan 2.1, Kokoro/KittenTTS, Whisper STT). |
 | **[Glacier.Desktop](https://github.com/ian-cowley/Glacier.Desktop)** | 4 | Retained-mode GPU UI engine, virtualized 1M-row grid, AVX-512 flexbox, and cross-platform HAL. |
 | **[Glacier.Mobile](https://github.com/ian-cowley/Glacier.Mobile)** | 4 | Native AOT mobile UI tree, lock-free touch ring buffer, Metal/Vulkan swapchains, and edge inference host. |
-| **[Glacier.Windowing](https://github.com/ian-cowley/Glacier.Windowing)** | 4 | Cross-platform native windowing, D3D12/Vulkan swapchain management, and sub-3 ms WASAPI audio HAL. |
 | **[Glacier.Game](https://github.com/ian-cowley/Glacier.Game)** | 4 | AOT-compatible 2D/3D archetype ECS game and simulation engine with AVX-512 physics and tensor interop. |
 | **[Glacier.Studio](https://github.com/ian-cowley/Glacier.Studio)** | 4 | Photino.Blazor desktop AI coding IDE, AST workspace graph, and distributed GPU cluster cockpit. |
 | **[SpanCoder](https://github.com/ian-cowley/SpanCoder)** | 4 | Multi-process Avalonia 11 code editor and IDE isolating UI, text buffers, AI tools, and extensions (`Glacier.SpanCoder` locally). |
@@ -97,29 +94,12 @@ Every public repository under [`github.com/ian-cowley`](https://github.com/ian-c
 
 ---
 
-## Pillar 6: Security, Cryptography, Remote & Reporting (4)
+## Pillar 6: Security, Cryptography & Remote Operations (3)
 
-![Pillar 6: Security, Cryptography, Remote & Reporting](assets/pillar_06_security.jpg)
+![Pillar 6: Security, Cryptography & Remote Operations](assets/pillar_06_security.jpg)
 
 | Repository | Tier | Purpose |
 | :--- | :---: | :--- |
 | **[Glacier.Codec](https://github.com/ian-cowley/Glacier.Codec)** | 1 | Hardware-accelerated crypto and compression (BLAKE3, AES-GCM, Argon2id, ML-KEM, Zstd, LZ4) over `Span<byte>`. |
 | **[Glacier.Shield](https://github.com/ian-cowley/Glacier.Shield)** | 4 | Read-only Native AOT post-quantum cryptography (`glacier-pqc`) TLS/SSH scanner and migration advisor. |
 | **[Glacier.Remote](https://github.com/ian-cowley/Glacier.Remote)** | 4 | Zero-allocation P2P LAN remote desktop engine (DXGI/NVENC on Windows, PipeWire/uinput on Linux, Avalonia UI). |
-| **[tinypdf-csharp](https://github.com/ian-cowley/tinypdf-csharp)** | 4 | Zero-dependency vector PDF generator producing 20,000+ PDFs/sec with pooled buffer recycling. |
-
----
-
-## Workspace Companion, Trading, Media & Verification Modules (7)
-
-In addition to the 49 public catalog repositories above, the local Glacier workspace maintains seven companion modules:
-
-| Module | Tier / Pillar | Purpose |
-| :--- | :---: | :--- |
-| **[Glacier.Ecosystem](https://github.com/ian-cowley/Glacier.Ecosystem)** | Hub | Central architecture specs, onboarding guides, use cases, and 4-track training curriculum with `.glnb`/`.ipynb` labs. |
-| `Glacier.LittleBit` | Tier 2 / Pillar 3 | Sub-1-bit (`<1` BPW) dual-sign `.gltb` encoder, QAT trainer, AVX-512 VBMI T-MAC LUT kernels, and zero-PCIe D3D12 runner (`glacier-lbit`). |
-| `Glacier.Video` | Tier 4 / Pillar 5 | Remotion + FFmpeg programmatic broadcast studio generating technical explainers and YouTube series for Glacier Software. |
-| **[Glacier.Predict](https://github.com/ian-cowley/Glacier.Predict)** | Tier 4 / Pillar 6 | Native AOT Polymarket CLOB quant engine using SIMD order-book scanning and `0%`-fee `PostOnly` Maker execution. |
-| `Glacier.Predict.Equity` | Tier 4 / Pillar 6 | Protected-portfolio Trading 212 equity and ETF swing momentum engine gated by `Glacier.Oracle`. |
-| `Glacier.Oracle` | Tier 3 / Pillar 6 | Native AOT Gemini Google Search-grounded decision arbiter HTTP API serving `Predict` and `Predict.Equity`. |
-| `Glacier.E2E.Tests` | Verification | Cross-tier integration and end-to-end test suite exercising CLI binaries, serving, GraphRAG, UIs, and security invariants. |

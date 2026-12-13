@@ -2,7 +2,7 @@
 
 # Module 4: PagedAttention Serving, Bare-Metal GPU & Distributed Clusters
 
-**Estimated Time:** 90 minutes | **Packages:** [`Glacier.Gpu`](https://github.com/ian-cowley/Glacier.Gpu), [`Glacier.Compute`](https://github.com/ian-cowley/Glacier.Compute), [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference), [`Glacier.Cluster`](https://github.com/ian-cowley/Glacier.Cluster), [`Glacier.Inference.Distributed`](https://github.com/ian-cowley/Glacier.Inference.Distributed) | **Lab:** [`08_inference_and_serve_lab.glnb`](../labs/08_inference_and_serve_lab.glnb)
+**Estimated Time:** 90 minutes | **Packages:** [`Glacier.Gpu`](https://github.com/ian-cowley/Glacier.Gpu), [`Glacier.Compute`](https://github.com/ian-cowley/Glacier.Compute), [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference), [`Glacier.Cluster`](https://github.com/ian-cowley/Glacier.Cluster) | **Lab:** [`08_inference_and_serve_lab.glnb`](../labs/08_inference_and_serve_lab.glnb)
 
 ---
 
@@ -10,7 +10,7 @@
 
 Once a model outgrows a single `8 GB` consumer GPU or needs custom fused shaders without a `5 GB` CUDA Toolkit install, managed runtime code has to talk directly to OS drivers and pack multi-node activations tightly over the wire.
 
-Glacier combines bare-metal driver bindings (`Glacier.Gpu`), in-memory SSA shader emission and arena sub-allocation (`Glacier.Compute`), paged KV pooling and local execution (`Glacier.Inference` / `Glacier.Serve`), and heterogeneous pipeline splitting (`Glacier.Cluster` / `Glacier.Inference.Distributed`) inside one AOT-compatible address space.
+Glacier combines bare-metal driver bindings (`Glacier.Gpu`), in-memory SSA shader emission and arena sub-allocation (`Glacier.Compute`), paged KV pooling and local execution (`Glacier.Inference` / `Glacier.Serve`), and heterogeneous pipeline splitting (`Glacier.Cluster`) inside one AOT-compatible address space.
 
 ---
 
@@ -31,7 +31,7 @@ flowchart LR
     Compute["Glacier.Compute\nGraphCompiler + StaticMemoryPlanner"] -->|"PTX / SPIR-V / MSL / HIP\n+ ArenaLease"| Gpu["Glacier.Gpu\nCUDA / D3D12 / Vulkan / HIP"]
     Gpu -->|"Stage 0 (Layers 0..26, 27L)\nRTX 4060 8 GB"| Inf["Glacier.Inference\n2.82 GB Free VRAM Headroom"]
     Inf -->|"64B Header + 5,124B INT8\n(Dim 5120 over LAN)"| Cluster["Glacier.Cluster\nSystem.IO.Pipelines + PQC"]
-    Cluster -->|"Stage 1 (Layers 27..47, 21L)\nRTX 3060 12 GB"| Worker["Glacier.Inference.Distributed\nLogits + Argmax Sampler"]
+    Cluster -->|"Stage 1 (Layers 27..47, 21L)\nRTX 3060 12 GB"| Worker["Glacier.Cluster + Inference\nLogits + Argmax Sampler"]
 
     style Compute fill:#131419,stroke:#0891b2,color:#e5e7eb
     style Gpu fill:#181a20,stroke:#06b6d4,color:#e5e7eb

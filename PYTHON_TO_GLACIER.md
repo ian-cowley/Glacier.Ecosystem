@@ -19,8 +19,7 @@ Use this mapping when migrating workflows, notebooks, or production services fro
 | **PyTorch / TensorFlow / Keras** | [`Glacier.Tensor`](https://github.com/ian-cowley/Glacier.Tensor) + [`Glacier.Data`](https://github.com/ian-cowley/Glacier.Data) | Reverse-mode autograd, AMP, and Keras-style training loops |
 | **ONNX Runtime / TFLite** | [`Glacier.Onnx`](https://github.com/ian-cowley/Glacier.Onnx) | Native AOT pure C# parser and SIMD INT8 execution |
 | **OpenCV** | [`Glacier.Vision`](https://github.com/ian-cowley/Glacier.Vision) | Pooled `ImageBuffer<T>`, SIMD filters, Canny, FAST/ORB, optical flow |
-| **Matplotlib** | [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot) | 60–120 FPS plotting on 10M+ points via SIMD LTTB decimation |
-| **Seaborn** | [`Glacier.StatsViz`](https://github.com/ian-cowley/Glacier.StatsViz) | Statistical grammar, Gaussian KDE, violin, and ridge plots |
+| **Matplotlib / Seaborn** | [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot) | 60–120 FPS plotting on 10M+ points via SIMD LTTB decimation |
 | **BeautifulSoup / Scrapy / Selenium** | [`Glacier.Scrape`](https://github.com/ian-cowley/Glacier.Scrape) | `0 B` `Span` HTML5 tokenizer, CSS selectors, polite crawler, CLI |
 | **Jupyter Notebook** | [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook) | Persistent Roslyn C# + SQL + Markdown IDE with `.ipynb` v4.5 I/O |
 | **vLLM / Ollama / llama.cpp** | [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference) + [`Glacier.Serve`](https://github.com/ian-cowley/Glacier.Serve) | PagedAttention + continuous batching + Native AOT HTTP |
@@ -31,7 +30,7 @@ Use this mapping when migrating workflows, notebooks, or production services fro
 | **Ray / Dask** | [`Glacier.Cluster`](https://github.com/ian-cowley/Glacier.Cluster) | Arrow IPC shuffle bus, DAG scheduler, and Ring AllReduce |
 | **FastAPI / Flask** | [`Glacier.Serve`](https://github.com/ian-cowley/Glacier.Serve) + ASP.NET Core | SIMD HTTP parser + OpenAI / KServe v2 inference endpoints |
 | **Tkinter / PyQt / PySide** | [`Glacier.Desktop`](https://github.com/ian-cowley/Glacier.Desktop) / `Photino.Blazor` / `Avalonia` | Hardware-accelerated desktop UIs with `<15 ms` startup |
-| **ReportLab / WeasyPrint** | [`tinypdf-csharp`](https://github.com/ian-cowley/tinypdf-csharp) + [`Glacier.Graphics`](https://github.com/ian-cowley/Glacier.Graphics) | 20,000+ vector PDFs/sec with pooled memory buffers |
+| **ReportLab / WeasyPrint** | [`Glacier.Graphics`](https://github.com/ian-cowley/Glacier.Graphics) | Pure managed 2D vector engine and PDF 1.7 document export |
 | **Ripgrep (`rg`)** | [`Glacier.Grep`](https://github.com/ian-cowley/Glacier.Grep) | Memory-mapped SIMD UTF-8 search + Native AOT MCP server |
 
 ---

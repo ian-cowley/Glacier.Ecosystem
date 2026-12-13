@@ -2,7 +2,7 @@
 
 ![End-to-End Data Science Pipeline](assets/uc02_data_science.jpg)
 
-**Packages:** [`Glacier.Scrape`](https://github.com/ian-cowley/Glacier.Scrape), [`Glacier.Polaris`](https://github.com/ian-cowley/Glacier.Polaris), [`Glacier.Sql`](https://github.com/ian-cowley/Glacier.Sql), [`Glacier.Sci`](https://github.com/ian-cowley/Glacier.Sci), [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot), [`Glacier.StatsViz`](https://github.com/ian-cowley/Glacier.StatsViz), [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook)
+**Packages:** [`Glacier.Scrape`](https://github.com/ian-cowley/Glacier.Scrape), [`Glacier.Polaris`](https://github.com/ian-cowley/Glacier.Polaris), [`Glacier.Sql`](https://github.com/ian-cowley/Glacier.Sql), [`Glacier.Sci`](https://github.com/ian-cowley/Glacier.Sci), [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot), [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook)
 
 ## Problem Solved
 
@@ -25,7 +25,7 @@ flowchart LR
     Web["HTML & Tables\nGlacier.Scrape"] -->|"0 B Tokenizer"| DF["Columnar DataFrame\nGlacier.Polaris"]
     DF -->|"T-SQL Joins"| Sql["Query Engine\nGlacier.Sql"]
     Sql -->|"Contiguous Spans"| Sci["FFT, Filters & Stats\nGlacier.Sci"]
-    Sci -->|"LTTB / KDE"| Plot["SVG & 60 FPS Plots\nGlacier.Plot & StatsViz"]
+    Sci -->|"LTTB"| Plot["SVG & 60 FPS Plots\nGlacier.Plot"]
     Plot -->|"Inline Display()"| NB["Interactive Cells\nGlacier.Notebook"]
 
     style Web fill:#181a20,stroke:#10b981,color:#e5e7eb

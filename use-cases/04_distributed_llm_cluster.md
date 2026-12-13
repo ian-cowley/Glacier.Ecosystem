@@ -2,7 +2,7 @@
 
 ![Distributed Consumer-GPU LLM Cluster](assets/uc04_llm_cluster.jpg)
 
-**Packages:** [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference), [`Glacier.Inference.Distributed`](https://github.com/ian-cowley/Glacier.Inference.Distributed), [`Glacier.Cluster`](https://github.com/ian-cowley/Glacier.Cluster), [`Glacier.Quant`](https://github.com/ian-cowley/Glacier.Quant), [`Glacier.Tune`](https://github.com/ian-cowley/Glacier.Tune), [`Glacier.Strix`](https://github.com/ian-cowley/Glacier.Strix), [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio)
+**Packages:** [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference), [`Glacier.Cluster`](https://github.com/ian-cowley/Glacier.Cluster), [`Glacier.Quant`](https://github.com/ian-cowley/Glacier.Quant), [`Glacier.Tune`](https://github.com/ian-cowley/Glacier.Tune), [`Glacier.Strix`](https://github.com/ian-cowley/Glacier.Strix), [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio)
 
 ## Problem Solved
 
@@ -24,8 +24,8 @@ Large 14B–35B models exceed the VRAM of a single laptop or workstation GPU, an
 flowchart LR
     Studio["Cluster Cockpit\nGlacier.Studio"] -->|"Orchestrate & Monitor"| Coord["Stage 0 Coordinator\nGlacier.Inference"]
     Coord -->|"64B Framed INT8 Activations"| Net["System.IO.Pipelines\nGlacier.Cluster"]
-    Net -->|"Stage 1 Layers"| Worker["Stage 1 Worker\nGlacier.Inference.Distributed"]
-    Quant["Q4_K_M / AWQ / LittleBit\nGlacier.Quant"] --> Coord
+    Net -->|"Stage 1 Layers"| Worker["Stage 1 Worker\nGlacier.Inference (Worker)"]
+    Quant["Q4_K_M / AWQ / NariQ\nGlacier.Quant"] --> Coord
     Tune["In-VRAM LoRA / DPO\nGlacier.Tune"] --> Coord
 
     style Studio fill:#181a20,stroke:#f59e0b,color:#e5e7eb
