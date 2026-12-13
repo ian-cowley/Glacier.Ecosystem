@@ -8,7 +8,7 @@
 [![49 Repositories](https://img.shields.io/badge/Public%20Repos-49-06b6d4.svg)](CATALOG.md)
 [![Glacier Software](https://img.shields.io/badge/Glacier-Software-0891b2.svg)](https://glaciersoftware.dev/)
 
-**Glacier** is a unified suite of **49 pure C# .NET 10 repositories** engineered to replace fragmented Python data, AI, scientific, vision, and GPU stacks inside a single zero-copy process address space.
+**Glacier** is a suite of **49 public `.NET 10+` repositories** (plus companion workspace operational and verification modules) built in pure C# to keep columnar analytics, scientific computing, computer vision, GraphRAG, and GPU inference inside one zero-copy process address space.
 
 ![Glacier Ecosystem Architecture](assets/ecosystem_architecture.jpg)
 
@@ -16,12 +16,12 @@
 
 ## Why Glacier Exists
 
-Standard data science and AI pipelines connect incompatible C, C++, Rust, and Python runtimes across JSON, Pickle, HTTP, and IPC boundaries. Each boundary duplicates memory, adds latency, and forces teams to maintain multi-gigabyte containers alongside their .NET enterprise code.
+Conventional data science and AI stacks stitch incompatible C, C++, Rust, and Python runtimes across JSON, Pickle, HTTP, and IPC boundaries. Every boundary copies memory, adds serialization latency, and forces engineering teams to ship multi-gigabyte containers alongside `.NET` production services.
 
 Glacier runs every layer natively on **.NET 10**:
-- **Zero-Copy Shared Address Space:** Columnar Arrow buffers, `Span<T>` pixel planes, CSR knowledge graphs, and tensor slabs share memory directly in-process.
-- **Bare-Metal Speed:** Hardware SIMD (`Vector512<T>`, `Vector256<T>`, AVX-512, ARM Neon) paired with direct `Direct3D 12`, `Vulkan`, and `CUDA` compute kernels.
-- **Native AOT & Deterministic Memory:** Libraries target `<IsAotCompatible>true</IsAotCompatible>` with steady-state `0 B` heap allocation guarantees on hot paths.
+- **Zero-Copy Shared Address Space:** Columnar Arrow-aligned buffers, `Span<T>` image frames, CSR knowledge graphs, and unmanaged tensor slabs share memory directly in-process.
+- **Bare-Metal Hardware Dispatch:** SIMD kernels (`Vector512<T>`, `Vector256<T>`, AVX-512, ARM Neon) pair with direct `CUDA`, `Direct3D 12`, `Vulkan`, and `AMD HIP` compute paths.
+- **Native AOT & Deterministic Memory:** Core engines target `<IsAotCompatible>true</IsAotCompatible>` with steady-state `0 B` heap allocation guarantees on hot paths.
 
 ---
 
@@ -29,20 +29,30 @@ Glacier runs every layer natively on **.NET 10**:
 
 | Guide | What You Will Find | Best For |
 | :--- | :--- | :--- |
-| **[49-Repository Catalog](CATALOG.md)** | Complete directory of all 49 public Glacier repos grouped by pillar and dependency tier | Exploring what exists |
+| **[Your First 15 Minutes](GETTING_STARTED.md)** | Install `.NET 10`, pick a starting package, and run your first 10-line C# or notebook example | Newcomers starting from scratch |
+| **[Repository Catalog](CATALOG.md)** | Directory of all 49 public Glacier repos plus workspace operational and verification modules | Exploring what exists |
 | **[Python-to-Glacier Rosetta Stone](PYTHON_TO_GLACIER.md)** | Side-by-side mapping and code translations from 25+ Python libraries to Glacier C# | Python developers migrating |
-| **[Package Decision Guide](DECISION_GUIDE.md)** | Flowcharts and comparison matrices resolving overlapping libraries | Choosing the right package |
-| **[Architecture Blueprint (Arc42)](ARCHITECTURE.md)** | Formal 12-section architecture (`DMC-GLACIER-ECOSYSTEM-040-001`) and C4 Mermaid models | Architects & contributors |
+| **[Package Decision Guide](DECISION_GUIDE.md)** | Flowcharts and comparison tables resolving overlapping libraries | Choosing the right package |
+| **[Architecture Blueprint (Arc42)](ARCHITECTURE.md)** | Formal 12-section architecture (`DMC-GLACIER-ECOSYSTEM-040-001`) and C4 Mermaid models | Architects and contributors |
 | **[End-to-End Use Cases](use-cases/README.md)** | Six multi-package architectures combining 4–8 Glacier libraries in-process | Designing production systems |
-| **[4-Track Training & Labs](training/README.md)** | Hands-on curriculum with runnable `.glnb` and `.ipynb` labs for `Glacier.Notebook` | Onboarding engineers |
-| **[Standards & Testing Playbook](STANDARDS_AND_TESTING.md)** | `GLACIER-STD-DOCS-001`, zero-alloc rules, security scans, and 6-pillar UI test standards | Maintainers & reviewers |
+| **[4-Track Training & Labs](training/README.md)** | 4 tracks, 16 hands-on modules, and 10 guided `.glnb`/`.ipynb` labs for `Glacier.Notebook` | Onboarding engineers |
+| **[Standards & Testing Playbook](STANDARDS_AND_TESTING.md)** | `GLACIER-STD-DOCS-001`, `0 B` allocation rules, security checks, and 6-pillar UI test gates | Maintainers and reviewers |
 
 ---
 
 ## The Six Architectural Pillars
 
 ```mermaid
-%%{init: {'theme': 'dark', 'themeVariables': { 'darkMode': true }}}%%
+%%{init: {'theme': 'base', 'themeVariables': {
+  'background': '#0f1014',
+  'primaryColor': '#181a20',
+  'primaryTextColor': '#e5e7eb',
+  'primaryBorderColor': '#06b6d4',
+  'lineColor': '#8b93a3',
+  'secondaryColor': '#131419',
+  'tertiaryColor': '#1e2028',
+  'fontFamily': 'Inter, Segoe UI, sans-serif'
+}}}%%
 flowchart LR
     P1["1. Data, SQL & Search\nPolaris · Sql · Chrono · Scrape"] --> ZC(("Zero-Copy\nIn-Process Fabric"))
     P2["2. SciPy-Class Math, ML & CV\nSci · ML · Vision · Onnx"] --> ZC
@@ -51,12 +61,12 @@ flowchart LR
     P5["5. Viz, Desktop & IDEs\nPlot · Desktop · Studio · Notebook"] --> ZC
     P6["6. Security, Remote & PDF\nCodec · Shield · Remote · tinypdf"] --> ZC
 
-    style P1 fill:#1f6feb,stroke:#58a6ff,color:#ffffff
-    style P2 fill:#1f6feb,stroke:#58a6ff,color:#ffffff
-    style P3 fill:#8957e5,stroke:#bc8cff,color:#ffffff
-    style P4 fill:#1f6feb,stroke:#58a6ff,color:#ffffff
-    style P5 fill:#238636,stroke:#3fb950,color:#ffffff
-    style P6 fill:#238636,stroke:#3fb950,color:#ffffff
+    style P1 fill:#181a20,stroke:#10b981,color:#e5e7eb
+    style P2 fill:#181a20,stroke:#06b6d4,color:#e5e7eb
+    style P3 fill:#181a20,stroke:#8b5cf6,color:#e5e7eb
+    style P4 fill:#181a20,stroke:#06b6d4,color:#e5e7eb
+    style P5 fill:#181a20,stroke:#f59e0b,color:#e5e7eb
+    style P6 fill:#181a20,stroke:#f43f5e,color:#e5e7eb
     style ZC fill:#06b6d4,stroke:#22d3ee,color:#06131a
 ```
 
@@ -73,9 +83,10 @@ flowchart LR
 
 ## Quick Start
 
-1. Read [Coming from Python?](PYTHON_TO_GLACIER.md) if you already know NumPy, Pandas, SciPy, PyTorch, or OpenCV.
-2. Pick your learning path in [Training Tracks](training/README.md) and open the lab notebooks in [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook).
-3. Launch any interactive desktop workbench from source:
+1. Follow [Your First 15 Minutes with Glacier](GETTING_STARTED.md) for SDK setup and a 10-line console example.
+2. Read [Coming from Python?](PYTHON_TO_GLACIER.md) if you already work in NumPy, Pandas, SciPy, PyTorch, or OpenCV.
+3. Pick your learning path in [Training Tracks](training/README.md) and open the lab notebooks in [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook).
+4. Launch any interactive desktop workbench from source:
 
 ```powershell
 # Interactive C# + SQL + Polaris + Plot Notebook IDE

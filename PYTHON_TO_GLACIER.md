@@ -2,7 +2,7 @@
 
 ![From Fragmented Python Silos to Unified Glacier](assets/python_to_glacier.jpg)
 
-Use this mapping when migrating workflows, notebooks, or production services from Python to pure C# `.NET 10`.
+Use this mapping when migrating workflows, notebooks, or production services from Python to pure C# `.NET 10`. If you have not installed `.NET 10` yet, start with [Your First 15 Minutes with Glacier](GETTING_STARTED.md), then work through [Track 1: Python to Glacier](training/track_01_python_to_glacier.md).
 
 ---
 
@@ -12,7 +12,7 @@ Use this mapping when migrating workflows, notebooks, or production services fro
 | :--- | :--- | :--- |
 | **Pandas / Polars** | [`Glacier.Polaris`](https://github.com/ian-cowley/Glacier.Polaris) | Native Arrow columns + SIMD predicates with zero GIL overhead |
 | **DuckDB / SQLite** | [`Glacier.Sql`](https://github.com/ian-cowley/Glacier.Sql) + [`Glacier.Storage`](https://github.com/ian-cowley/Glacier.Storage) | Pure managed T-SQL + Clock-Pro WAL without `e_sqlite3.dll` |
-| **PyArrow / FastParquet** | [`Glacier.Formats`](https://github.com/ian-cowley/Glacier.Formats) | Zero-copy Arrow IPC & Parquet v1 with SIMD FastLanes |
+| **PyArrow / FastParquet** | [`Glacier.Formats`](https://github.com/ian-cowley/Glacier.Formats) | Zero-copy Arrow IPC and Parquet v1 with SIMD FastLanes |
 | **NumPy** | [`Glacier.Tensor`](https://github.com/ian-cowley/Glacier.Tensor) | Strided N-dimensional arrays + `Vector512` / GPU kernels |
 | **SciPy** | [`Glacier.Sci`](https://github.com/ian-cowley/Glacier.Sci) | `0 B` steady-state FFT, filters, stats, ODEs, splines, sparse solvers |
 | **Scikit-Learn** | [`Glacier.ML`](https://github.com/ian-cowley/Glacier.ML) | Cache-aligned GBDT, Random Forest, PCA, K-Means over `Polaris` |

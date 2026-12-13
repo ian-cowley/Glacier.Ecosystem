@@ -8,15 +8,15 @@
 
 ## 1. Introduction and Goals
 
-Glacier is an integrated ecosystem of 49 public `.NET 10` repositories delivering columnar analytics, relational SQL, scientific computing, computer vision, scraping, vector/graph retrieval, LLM inference, bare-metal GPU compute, and native desktop/web UIs inside one managed process.
+Glacier is an integrated ecosystem of 49 public `.NET 10+` repositories (plus companion workspace operational and verification modules) delivering columnar analytics, relational SQL, scientific computing, computer vision, scraping, vector/graph retrieval, LLM inference, bare-metal GPU compute, and native desktop/web UIs inside one managed process.
 
 | Priority | Quality Goal | Concrete Engineering Target |
 | :---: | :--- | :--- |
 | **1** | **Zero-Copy In-Process Interop** | Share `Span<T>`, Arrow IPC buffers, CSR arrays, and pinned GPU slabs without JSON, Pickle, or IPC serialization. |
 | **2** | **Zero Steady-State Heap Allocation** | Hot compute, tokenization, and pixel kernels allocate `0 B` in steady state (`GC.GetAllocatedBytesForCurrentThread()`). |
-| **3** | **Hardware SIMD & Bare-Metal GPU** | Dispatch `Vector512<T>`, `Vector256<T>`, `Vector128<T>`, and direct `CUDA`/`D3D12`/`Vulkan` compute kernels. |
+| **3** | **Hardware SIMD & Bare-Metal GPU** | Dispatch `Vector512<T>`, `Vector256<T>`, `Vector128<T>`, and direct `CUDA`/`D3D12`/`Vulkan`/`HIP` compute kernels. |
 | **4** | **Native AOT & Fast Cold Start** | Core libraries compile cleanly under `<IsAotCompatible>true</IsAotCompatible>` for sub-15 ms CLI and service startup. |
-| **5** | **Uniform Quality & Zero Secrets** | Enforce `TreatWarningsAsErrors`, Cobertura coverage gates, automated UI chrome/E2E audits, and secret scanning. |
+| **5** | **Uniform Quality & Zero Secrets** | Enforce `TreatWarningsAsErrors`, Cobertura coverage gates, automated UI chrome/E2E audits, and secret scans. |
 
 ### Stakeholder Matrix
 
@@ -40,7 +40,16 @@ Glacier is an integrated ecosystem of 49 public `.NET 10` repositories deliverin
 ## 3. Context and Scope
 
 ```mermaid
-%%{init: {'theme': 'dark', 'themeVariables': { 'darkMode': true }}}%%
+%%{init: {'theme': 'base', 'themeVariables': {
+  'background': '#0f1014',
+  'primaryColor': '#181a20',
+  'primaryTextColor': '#e5e7eb',
+  'primaryBorderColor': '#06b6d4',
+  'lineColor': '#8b93a3',
+  'secondaryColor': '#131419',
+  'tertiaryColor': '#1e2028',
+  'fontFamily': 'Inter, Segoe UI, sans-serif'
+}}}%%
 flowchart TD
     Dev["Developer / Data Scientist"] -->|"Interactive C#, SQL, Plots"| NB["Glacier.Notebook / Glacier.Studio / SpanCoder"]
     Web["Web & API Clients"] -->|"HTTP/1.1, OpenAI, KServe v2"| Serve["Glacier.Serve"]
@@ -49,13 +58,13 @@ flowchart TD
     Core -->|"Zero-Copy Buffers"| Storage["Local Storage\n(Parquet, Arrow IPC, GGUF, WAL)"]
     Core -->|"Direct Driver / Shaders"| GPU["Physical Hardware\n(AVX-512 CPU, CUDA, D3D12, Vulkan)"]
 
-    style Dev fill:#30363d,stroke:#8b949e,color:#ffffff
-    style Web fill:#30363d,stroke:#8b949e,color:#ffffff
-    style NB fill:#238636,stroke:#3fb950,color:#ffffff
-    style Serve fill:#1f6feb,stroke:#58a6ff,color:#ffffff
-    style Core fill:#1f6feb,stroke:#58a6ff,color:#ffffff
-    style Storage fill:#238636,stroke:#3fb950,color:#ffffff
-    style GPU fill:#8957e5,stroke:#bc8cff,color:#ffffff
+    style Dev fill:#131419,stroke:#8b93a3,color:#e5e7eb
+    style Web fill:#131419,stroke:#8b93a3,color:#e5e7eb
+    style NB fill:#181a20,stroke:#f59e0b,color:#e5e7eb
+    style Serve fill:#181a20,stroke:#06b6d4,color:#e5e7eb
+    style Core fill:#181a20,stroke:#06b6d4,color:#e5e7eb
+    style Storage fill:#181a20,stroke:#10b981,color:#e5e7eb
+    style GPU fill:#181a20,stroke:#8b5cf6,color:#e5e7eb
 ```
 
 ---
@@ -81,7 +90,16 @@ Glacier resolves Python's serialization bottleneck with four structural choices:
 ### Level 2: Five-Tier Dependency Hierarchy
 
 ```mermaid
-%%{init: {'theme': 'dark', 'themeVariables': { 'darkMode': true }}}%%
+%%{init: {'theme': 'base', 'themeVariables': {
+  'background': '#0f1014',
+  'primaryColor': '#181a20',
+  'primaryTextColor': '#e5e7eb',
+  'primaryBorderColor': '#06b6d4',
+  'lineColor': '#8b93a3',
+  'secondaryColor': '#131419',
+  'tertiaryColor': '#1e2028',
+  'fontFamily': 'Inter, Segoe UI, sans-serif'
+}}}%%
 flowchart BT
     T0["Tier 0 — Core Formats & Data Primitives\nPolaris · Formats · Storage · Chrono · DocTree · Onnx · RingBuffer"]
     T1["Tier 1 — Indexing, SQL, Crypto & Scraping\nSql · Graph · Vector · Bundle · Codec · Compute · Gpu · Grep · Scrape"]
@@ -91,11 +109,11 @@ flowchart BT
 
     T0 --> T1 --> T2 --> T3 --> T4
 
-    style T0 fill:#238636,stroke:#3fb950,color:#ffffff
-    style T1 fill:#238636,stroke:#3fb950,color:#ffffff
-    style T2 fill:#1f6feb,stroke:#58a6ff,color:#ffffff
-    style T3 fill:#8957e5,stroke:#bc8cff,color:#ffffff
-    style T4 fill:#1f6feb,stroke:#58a6ff,color:#ffffff
+    style T0 fill:#181a20,stroke:#10b981,color:#e5e7eb
+    style T1 fill:#181a20,stroke:#10b981,color:#e5e7eb
+    style T2 fill:#181a20,stroke:#06b6d4,color:#e5e7eb
+    style T3 fill:#181a20,stroke:#8b5cf6,color:#e5e7eb
+    style T4 fill:#181a20,stroke:#f59e0b,color:#e5e7eb
 ```
 
 ---
@@ -105,6 +123,16 @@ flowchart BT
 ### Level 3: Zero-Copy Analytics-to-AI Request Pipeline
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {
+  'background': '#0f1014',
+  'primaryColor': '#181a20',
+  'primaryTextColor': '#e5e7eb',
+  'primaryBorderColor': '#06b6d4',
+  'lineColor': '#8b93a3',
+  'secondaryColor': '#131419',
+  'tertiaryColor': '#1e2028',
+  'fontFamily': 'Inter, Segoe UI, sans-serif'
+}}}%%
 sequenceDiagram
     participant Src as Glacier.Scrape / Formats
     participant DF as Glacier.Polaris + Sql
@@ -137,6 +165,16 @@ sequenceDiagram
 ### Level 4: Memory Ownership & Hot-Path Contract
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {
+  'background': '#0f1014',
+  'primaryColor': '#181a20',
+  'primaryTextColor': '#e5e7eb',
+  'primaryBorderColor': '#06b6d4',
+  'lineColor': '#8b93a3',
+  'secondaryColor': '#131419',
+  'tertiaryColor': '#1e2028',
+  'fontFamily': 'Inter, Segoe UI, sans-serif'
+}}}%%
 classDiagram
     direction TB
     class HotPathBufferContract {
@@ -159,7 +197,7 @@ classDiagram
 | :--- | :--- | :--- |
 | **ADR-001** | Build pure C# Tier 0–2 engines instead of wrapping Python/C++ DLLs | Eliminates marshaling overhead, GIL contention, and multi-GB container bloat. |
 | **ADR-002** | Standardize on `Photino.Blazor` and `Avalonia` for desktop tools | Preserves native `.NET 10` process hosting with fast startup and `bunit`/`Avalonia.Headless` testability. |
-| **ADR-003** | Enforce `ManagePackageVersionsCentrally` + conditional local `ProjectReference` | Lets developers build standalone NuGet packages or full-solution local source trees seamlessly. |
+| **ADR-003** | Enforce `ManagePackageVersionsCentrally` + conditional local `ProjectReference` | Lets developers build standalone NuGet packages or full-solution local source trees without friction. |
 | **ADR-004** | Require `GLACIER-STD-DOCS-001` + `security_check.py` across every repo | Prevents documentation drift and blocks credential leaks before commit or publish. |
 
 ---

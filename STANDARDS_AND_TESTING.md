@@ -9,7 +9,7 @@ Every repository in the Glacier Ecosystem follows four binding engineering disci
 Repositories organize knowledge across the four Diátaxis quadrants plus an Arc42 architecture blueprint:
 - **Root Documents:** `README.md`, `ARCHITECTURE.md` (with S1000D-style `DMC-GLACIER-<REPO>-040-001` header and all 12 Arc42 sections), `USAGE.md`, and `BENCHMARKS.md` (measured numbers only).
 - **Modular Docs (`docs/`):** `tutorials/`, `how-to/`, `reference/`, and `explanation/`.
-- **ASD-STE100 Precision:** Short active-voice sentences ($\le 20$ words for steps, $\le 25$ words for descriptions), imperative procedures, dark-theme C4 Mermaid diagrams, and no ambiguous filler (`utilize`, `ensure`, `prior to`, `subsequent to`, `in order to`, `terminate`, `perform`, `leverage`).
+- **ASD-STE100 Precision:** Short active-voice sentences ($\le 20$ words for steps, $\le 25$ words for descriptions), imperative procedures, dark-theme C4 Mermaid diagrams (`#0f1014`, `#181a20`, `#06b6d4`), and zero ambiguous filler (`utilize`, `ensure`, `prior to`, `subsequent to`, `in order to`, `terminate`, `perform`, `leverage`).
 
 ---
 

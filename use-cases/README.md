@@ -1,6 +1,6 @@
 # End-to-End Multi-Package Use Cases
 
-Each blueprint combines **4 to 8 Glacier repositories** inside one zero-copy `.NET 10` architecture.
+Each blueprint combines **4 to 8 Glacier repositories** inside one zero-copy `.NET 10+` process. Follow [Your First 15 Minutes with Glacier](../GETTING_STARTED.md) before walking through these system designs.
 
 | Blueprint | Primary Packages | Target Workload |
 | :--- | :--- | :--- |

@@ -1,0 +1,61 @@
+{
+  "Id": "lab10codecshield10",
+  "Title": "Lab 10: Glacier.Codec Crypto & Glacier.Shield PQC Audit",
+  "FormatVersion": "1.0",
+  "CreatedUtc": "2026-12-13T08:35:00Z",
+  "ModifiedUtc": "2026-12-13T11:35:00Z",
+  "Metadata": {
+    "track": "Track 4 - Module 4 & Security",
+    "author": "Glacier Software"
+  },
+  "Cells": [
+    {
+      "Id": "cell_md_1",
+      "Kind": "Markdown",
+      "Source": "# Lab 10: Span Cryptography, Hybrid PQC KEMs & Read-Only Readiness Audits\n\nPost-quantum security requires both forward-compatible primitives (`ML-KEM`, `ML-DSA`, `SLH-DSA`, `AES-256-GCM`) and visibility into where legacy algorithms (`MD5`, `SHA-1`, `RSA < 2048`, classical-only TLS KEX) still linger. In this lab, you run `0 B` span crypto with `Glacier.Codec` and execute a strictly read-only audit with `Glacier.Shield`.\n\n## Step 1: Run `Aes256Gcm`, `Blake3Hasher`, `Lz4Codec`, and Hybrid `MlKem1024Hqc256`\n\nEvery buffer stays on the stack (`stackalloc`) across encryption, hashing, and compression.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_1",
+      "Kind": "CSharp",
+      "Source": "using System;\nusing System.Security.Cryptography;\nusing Glacier.Codec.Compression.Lz4;\nusing Glacier.Codec.Cryptography.AesGcm;\nusing Glacier.Codec.Cryptography.PostQuantum;\nusing Glacier.Codec.Hashing.Blake3;\n\nReadOnlySpan<byte> key = stackalloc byte[32];\nReadOnlySpan<byte> nonce = stackalloc byte[12];\nReadOnlySpan<byte> payload = \"Glacier span-level security payload\"u8;\n\nSpan<byte> cipher = stackalloc byte[payload.Length];\nSpan<byte> tag = stackalloc byte[16];\nSpan<byte> plain = stackalloc byte[payload.Length];\nAes256Gcm.Encrypt(key, nonce, payload, cipher, tag);\nif (!Aes256Gcm.Decrypt(key, nonce, cipher, tag, plain))\n    throw new CryptographicException(\"Tag verification failed.\");\n\nSpan<byte> digest = stackalloc byte[32];\nBlake3Hasher.Hash(payload, digest);\n\nSpan<byte> compressed = stackalloc byte[Lz4Codec.MaximumCompressedSize(payload.Length)];\nint written = Lz4Codec.Compress(payload, compressed);\n\nusing KemKeyPair pqcPair = KemFactory.CreateKeyPair(KemAlgorithm.MlKem1024Hqc256);\nConsole.WriteLine($\"AES-256-GCM + BLAKE3 + LZ4 ({written} B) + {pqcPair.AlgorithmName} pk={pqcPair.PublicKey.Length} B OK\");",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_2",
+      "Kind": "Markdown",
+      "Source": "## Step 2: Run a Read-Only `Glacier.Shield` Scan (`ShieldScanner.Scan`)\n\n`ShieldScanner` opens files strictly with `FileAccess.Read`, inspects certificates, server configurations, and source code without modifying targets, and classifies findings into `P0` (broken), `P1` (Harvest Now, Decrypt Later), `P2` (128-bit margin), and `Info` (PQC/hybrid ready).",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_2",
+      "Kind": "CSharp",
+      "Source": "using System;\nusing System.IO;\nusing Glacier.Shield.Core.Models;\nusing Glacier.Shield.Core.Scanning;\n\nstring tempDir = Path.Combine(Path.GetTempPath(), \"glacier_shield_lab_\" + Guid.NewGuid().ToString(\"N\"));\nDirectory.CreateDirectory(tempDir);\ntry\n{\n    File.WriteAllText(Path.Combine(tempDir, \"sample.conf\"), \"ssl_protocols TLSv1.3;\\n\");\n    ScanReport report = ShieldScanner.Scan([tempDir], new ScanOptions { DiscoverSystemDefaults = false });\n    Console.WriteLine($\"Scanned {report.Summary.FilesScanned} files: P0={report.Summary.P0Count}, P1={report.Summary.P1Count}, PQC={report.Summary.HybridOrPqcCount}\");\n}\nfinally\n{\n    if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);\n}",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_3",
+      "Kind": "Markdown",
+      "Source": "## Your Turn: Exercise\n\nWrite a synthetic legacy config (`ssl_protocols TLSv1.0;`) into a temporary directory, scan it with `ShieldScanner.Scan`, and inspect the emitted `MigrationPriority.P0` findings alongside `TopActions`.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_3",
+      "Kind": "CSharp",
+      "Source": "// Exercise: verify P0 detection on legacy TLSv1.0 config\nstring legacyDir = Path.Combine(Path.GetTempPath(), \"glacier_shield_legacy_\" + Guid.NewGuid().ToString(\"N\"));\nDirectory.CreateDirectory(legacyDir);\nScanReport legacyReport;\ntry\n{\n    File.WriteAllText(Path.Combine(legacyDir, \"legacy.conf\"), \"ssl_protocols TLSv1.0;\\n\");\n    legacyReport = ShieldScanner.Scan([legacyDir], new ScanOptions { DiscoverSystemDefaults = false });\n    Console.WriteLine($\"Legacy scan: P0={legacyReport.Summary.P0Count}, Findings={legacyReport.Findings.Count}\");\n}\nfinally\n{\n    if (Directory.Exists(legacyDir)) Directory.Delete(legacyDir, recursive: true);\n}",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_4",
+      "Kind": "Markdown",
+      "Source": "## Verify Your Output\n\nConfirm that `AES-256-GCM` round-tripped cleanly, `MlKem1024Hqc256` produced a non-empty public key, and `ShieldScanner` flagged `TLSv1.0` as `P0`.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_4",
+      "Kind": "CSharp",
+      "Source": "if (!plain.SequenceEqual(payload))\n    throw new InvalidOperationException(\"Decrypted payload did not match original.\");\nif (written <= 0)\n    throw new InvalidOperationException(\"LZ4 compression returned 0 bytes.\");\nif (legacyReport.Summary.P0Count < 1)\n    throw new InvalidOperationException(\"Expected at least 1 P0 finding for TLSv1.0.\");\n\nConsole.WriteLine(\"Lab 10 Verification: PASS (Codec AEAD/BLAKE3/PQC + Shield P0 Scan)\");",
+      "Metadata": {}
+    }
+  ]
+}

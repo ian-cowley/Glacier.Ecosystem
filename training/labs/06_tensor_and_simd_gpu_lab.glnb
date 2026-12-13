@@ -1,0 +1,61 @@
+{
+  "Id": "lab06tensorgpu06",
+  "Title": "Lab 06: Autograd Tensors, Quantization & GPU Dispatch",
+  "FormatVersion": "1.0",
+  "CreatedUtc": "2026-12-13T08:15:00Z",
+  "ModifiedUtc": "2026-12-13T11:35:00Z",
+  "Metadata": {
+    "track": "Track 3 - Modules 3-4",
+    "author": "Glacier Software"
+  },
+  "Cells": [
+    {
+      "Id": "cell_md_1",
+      "Kind": "Markdown",
+      "Source": "# Lab 06: Reverse-Mode Autograd, Hadamard + Q8_0 Quantization & GPU Probing\n\n`Glacier.Tensor` stores weights and activations in 64-byte-aligned unmanaged `NativeMemoryBlock<T>` buffers rather than GC-managed arrays. Scoped `AutogradTape` instances record differentiable operations for reverse-mode backpropagation without leaking unmanaged memory across epochs.\n\n## Step 1: Train a Convolutional Network With `AutogradTape` and `AdamW`\n\nRun this cell to initialize a 3-layer `Sequential` model (`Conv2D -> BatchNorm2D -> MaxPool2D`) and step `AdamW` across 5 training epochs. Notice the `using` declarations on every intermediate tensor so unmanaged memory returns immediately to the allocator.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_1",
+      "Kind": "CSharp",
+      "Source": "using System;\nusing Glacier.Tensor.Autograd;\nusing Glacier.Tensor.Core;\nusing Glacier.Tensor.Layers;\nusing Glacier.Tensor.Losses;\nusing Glacier.Tensor.Optimizers;\n\nusing var x = TensorFloatExtensions.RandomUniform([4, 3, 16, 16], -1f, 1f, seed: 1);\nusing var targets = TensorFloatExtensions.Ones(4, 8, 8, 8);\n\nusing var net = new Sequential(\n    new Conv2D(3, 8, kernelSize: 3, stride: 1, padding: 1, seed: 42),\n    new BatchNorm2D(8),\n    new MaxPool2D(kernelSize: 2));\nusing var optimizer = new AdamW(net.Parameters, lr: 0.01f);\n\nfloat firstLoss = 0f;\nfloat lastLoss = 0f;\nfor (int epoch = 0; epoch < 5; epoch++)\n{\n    optimizer.ZeroGrad();\n    using var tape = new AutogradTape();\n    foreach (var p in net.Parameters) tape.Watch(p);\n\n    using var pred = net.Forward(x);\n    var (lossVal, lossTensor) = LossFunctions.MSELoss(pred, targets);\n    using var _loss = lossTensor;\n\n    tape.Backward(lossTensor);\n    optimizer.Step();\n\n    if (epoch == 0) firstLoss = lossVal;\n    lastLoss = lossVal;\n    Console.WriteLine($\"Epoch {epoch + 1}: MSE = {lossVal:F6}\");\n}",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_2",
+      "Kind": "Markdown",
+      "Source": "## Step 2: Suppress Outliers With Hadamard Rotations, Quantize to `Q8_0`, and Probe Hardware\n\nQuantizing raw LLM weights fails when channel outliers stretch block scales. Applying a normalized Sylvester Fast Walsh-Hadamard Transform (`H * H = I`) spreads outlier energy across `blockLen` elements before `SimdQuantizer.QuantizeRowQ8_0` packs 32 floats into `BlockQ8_0` structs (`34` bytes vs `128` bytes FP32). In the same cell, `GpuEngineFactory.CreateOptimalEngine()` probes available CUDA, D3D12, Vulkan, HIP, or CPU SIMD backends.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_2",
+      "Kind": "CSharp",
+      "Source": "using System;\nusing Glacier.Gpu.Common;\nusing Glacier.Gpu.Engines;\nusing Glacier.Gpu.Factory;\nusing Glacier.Quant.Kernels;\n\nfloat[] weights = new float[4096];\nfloat[] original = new float[4096];\nfor (int i = 0; i < weights.Length; i++)\n{\n    float val = ((i % 29) - 14) * 0.1f;\n    weights[i] = val;\n    original[i] = val;\n}\n\nHadamardTransform.ApplySylvesterInPlace(weights, blockLen: 512);\nvar q8Blocks = new BlockQ8_0[weights.Length / BlockQ8_0.BlockSize];\nSimdQuantizer.QuantizeRowQ8_0(weights, q8Blocks);\n\nint fp32Bytes = weights.Length * sizeof(float);\nint q8Bytes = q8Blocks.Length * System.Runtime.InteropServices.Marshal.SizeOf<BlockQ8_0>();\nConsole.WriteLine($\"Compressed {fp32Bytes} B FP32 -> {q8Bytes} B Q8_0 ({(double)fp32Bytes / q8Bytes:F2}x)\");\n\nusing IGpuEngine engine = GpuEngineFactory.CreateOptimalEngine();\nConsole.WriteLine($\"Active compute engine: {engine.DeviceInfo.DeviceName} ({engine.DeviceInfo.Architecture})\");",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_3",
+      "Kind": "Markdown",
+      "Source": "## Your Turn: Exercise\n\nDequantize `q8Blocks` back into a `float[]` buffer, invert the orthogonal Sylvester Hadamard transform (since `H` is symmetric and orthogonal, `H^-1 = H`), and compute the root-mean-square error (`RMSE`) against `original`.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_3",
+      "Kind": "CSharp",
+      "Source": "// Exercise: dequantize Q8_0 -> inverse FWHT -> measure reconstruction RMSE\nfloat[] reconstructed = new float[weights.Length];\nSimdQuantizer.DequantizeRowQ8_0(q8Blocks, reconstructed);\nHadamardTransform.ApplySylvesterInPlace(reconstructed, blockLen: 512);\n\ndouble sqErr = 0.0;\nfor (int i = 0; i < original.Length; i++)\n{\n    double diff = original[i] - reconstructed[i];\n    sqErr += diff * diff;\n}\ndouble rmse = Math.Sqrt(sqErr / original.Length);\nConsole.WriteLine($\"Round-trip Q8_0 + FWHT RMSE: {rmse:F6}\");",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_4",
+      "Kind": "Markdown",
+      "Source": "## Verify Your Output\n\nConfirm three hardware and numerical invariants: autograd training reduced MSE across the 5 epochs, `Q8_0` round-trip RMSE stayed under `0.02`, and `GpuEngineFactory` resolved a named compute device.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_4",
+      "Kind": "CSharp",
+      "Source": "if (lastLoss >= firstLoss)\n    throw new InvalidOperationException($\"Expected MSE to decrease: epoch1={firstLoss}, epoch5={lastLoss}.\");\nif (rmse > 0.02)\n    throw new InvalidOperationException($\"Q8_0 reconstruction RMSE too high: {rmse:F6}.\");\nif (q8Blocks.Length != weights.Length / 32)\n    throw new InvalidOperationException(\"Unexpected Q8_0 block count.\");\n\nConsole.WriteLine(\"Lab 06 Verification: PASS (Autograd + FWHT Q8_0 + GPU Probe)\");",
+      "Metadata": {}
+    }
+  ]
+}

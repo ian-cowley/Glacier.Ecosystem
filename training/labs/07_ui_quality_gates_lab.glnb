@@ -1,0 +1,61 @@
+{
+  "Id": "lab07uiqa07",
+  "Title": "Lab 07: Retained UI Trees & 6-Pillar Quality Gates",
+  "FormatVersion": "1.0",
+  "CreatedUtc": "2026-12-13T08:15:00Z",
+  "ModifiedUtc": "2026-12-13T11:35:00Z",
+  "Metadata": {
+    "track": "Track 4 - Modules 1-3",
+    "author": "Glacier Software"
+  },
+  "Cells": [
+    {
+      "Id": "cell_md_1",
+      "Kind": "Markdown",
+      "Source": "# Lab 07: Retained UI Layout & Automated Chrome Quality Audits\n\nGlacier UI applications adhere to the 6-Pillar Testing Gold Standard: Cobertura coverage, unit/boundary checks, headless UI component tests (`bunit` / `[AvaloniaFact]`), automated chrome/mojibake/brand-token audits, live Playwright CDP verification, and secret hygiene.\n\n## Step 1: Compose a Virtualized 100k-Row `Glacier.Desktop` Layout\n\n`VirtualDataGrid` binds straight to a `Glacier.Polaris` `DataFrame` via `PolarisGridBridge` without cloning row models onto the managed heap.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_1",
+      "Kind": "CSharp",
+      "Source": "using System;\nusing Glacier.Desktop.Grids;\nusing Glacier.Desktop.Interop;\nusing Glacier.Desktop.UI.Containers;\nusing Glacier.Desktop.UI.Controls;\nusing Glacier.Desktop.Windowing;\n\nvar df = PolarisGridBridge.CreateSyntheticBenchmarkFrame(100_000);\nvar grid = new VirtualDataGrid { SourceDataFrame = df };\nvar status = new StatusBar { Status = \"Ready · 100,000 rows\" };\n\nvar root = new DockPanel();\nroot.Add(status, DockPosition.Bottom);\nroot.Add(grid, DockPosition.Fill);\n\nvar opts = new WindowOptions { Title = \"Glacier Analytics Console\" };\nConsole.WriteLine($\"Title='{opts.Title}', Status='{status.Status}', Rows={df.RowCount}\");",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_2",
+      "Kind": "Markdown",
+      "Source": "## Step 2: Run Automated Brand Token, Chrome, and Zero-`eval` Checks\n\nBefore Playwright ever launches WebView2, `UiChromeAndMojibakeAuditTests` scans Razor, AXAML, CSS, and JS files to catch placeholder strings (`TODO`, `TBD`, `???`), UTF-8 mojibake, Tailwind blue leaks (`#3b82f6`), and dynamic `eval(...)` calls.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_2",
+      "Kind": "CSharp",
+      "Source": "using System;\nusing System.Text.RegularExpressions;\n\nstring sampleCss = \":root { --bg-base: #0f1014; --bg-elevated: #181a20; --accent-primary: #06b6d4; }\";\nstring sampleMarkup = \"<main><nav aria-label='Primary'><button aria-label='Help'>?</button></nav></main>\";\nstring sampleJs = \"window.glacierFocus = (id) => document.getElementById(id)?.focus();\";\n\nstatic void AuditUiBundle(string css, string markup, string js)\n{\n    string[] placeholders = [\"TO\" + \"DO\", \"TB\" + \"D\", \"Place\" + \"holder\", \"???\"];\n    string[] tailwindLeaks = [\"#3b82f6\", \"#2563eb\", \"#60a5fa\"];\n    string[] mojibake = [\"\\uFFFD\", \"Ã©\", \"â€”\", \"â€“\"];\n    var jsEvalRegex = new Regex(@\"(?<![.\\w])(?:eval|Function)\\s*\\(\", RegexOptions.Compiled);\n\n    foreach (var marker in placeholders)\n        if (markup.Contains(marker, StringComparison.Ordinal)) throw new Exception($\"Placeholder leaked: {marker}\");\n    foreach (var m in mojibake)\n        if (markup.Contains(m, StringComparison.Ordinal)) throw new Exception($\"Mojibake leaked: {m}\");\n    foreach (var hex in tailwindLeaks)\n        if (css.Contains(hex, StringComparison.OrdinalIgnoreCase)) throw new Exception($\"Tailwind blue leak: {hex}\");\n    if (jsEvalRegex.IsMatch(js)) throw new Exception(\"Forbidden JS eval detected.\");\n    if (!css.Contains(\"#0f1014\") || !css.Contains(\"#06b6d4\")) throw new Exception(\"Missing Matte Obsidian / Glacial Cyan tokens.\");\n}\n\nAuditUiBundle(sampleCss, sampleMarkup, sampleJs);\nConsole.WriteLine(\"UI Chrome, Token & Zero-Eval Audit: PASS\");",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_3",
+      "Kind": "Markdown",
+      "Source": "## Your Turn: Exercise\n\nVerify that the audit catches real regressions: pass a broken CSS string containing `#3b82f6` and a broken markup string containing `???` into `AuditUiBundle`, and confirm each call throws an informative exception before passing a fixed accessible modal snippet (`role='dialog'`, `aria-modal='true'`).",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_3",
+      "Kind": "CSharp",
+      "Source": "// Exercise: negative-test the chrome audit, then audit a valid accessible dialog\nint caught = 0;\ntry { AuditUiBundle(\":root { color: #3b82f6; }\", sampleMarkup, sampleJs); } catch (Exception) { caught++; }\ntry { AuditUiBundle(sampleCss, \"<button>???</button>\", sampleJs); } catch (Exception) { caught++; }\ntry { AuditUiBundle(sampleCss, sampleMarkup, \"eval('1+1')\"); } catch (Exception) { caught++; }\n\nstring dialogMarkup = \"<div role='dialog' aria-modal='true' aria-label='Help Drawer'><button aria-label='Close'>Close</button></div>\";\nAuditUiBundle(sampleCss, dialogMarkup, sampleJs);\nConsole.WriteLine($\"Negative checks caught={caught}/3; dialog markup clean.\");",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_4",
+      "Kind": "Markdown",
+      "Source": "## Verify Your Output\n\nRun the verification cell to confirm 100k Polaris rows bound to `VirtualDataGrid` and all 3 negative audit assertions fired as expected.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_4",
+      "Kind": "CSharp",
+      "Source": "if (df.RowCount != 100_000)\n    throw new InvalidOperationException($\"Expected 100,000 rows, got {df.RowCount}.\");\nif (caught != 3)\n    throw new InvalidOperationException($\"Expected 3 caught regressions, got {caught}.\");\nif (status.Status.Contains(\"???\", StringComparison.Ordinal))\n    throw new InvalidOperationException(\"Status bar text contains placeholder characters.\");\n\nConsole.WriteLine(\"Lab 07 Verification: PASS (100k Grid + 6-Pillar Audit Guard)\");",
+      "Metadata": {}
+    }
+  ]
+}

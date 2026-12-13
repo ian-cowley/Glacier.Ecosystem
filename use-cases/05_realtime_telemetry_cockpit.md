@@ -1,6 +1,8 @@
 # Use Case 05: Real-Time Telemetry Cockpit & Automated Reporting
 
-**Packages:** `Glacier.Chrono`, `Glacier.Storage`, `Glacier.Formats`, `Glacier.Polaris`, `Glacier.Plot`, `Glacier.Desktop`, `Glacier.Showcase`, `tinypdf-csharp`
+![Real-Time Telemetry Cockpit](assets/uc05_telemetry.jpg)
+
+**Packages:** [`Glacier.Chrono`](https://github.com/ian-cowley/Glacier.Chrono), [`Glacier.Storage`](https://github.com/ian-cowley/Glacier.Storage), [`Glacier.Formats`](https://github.com/ian-cowley/Glacier.Formats), [`Glacier.Polaris`](https://github.com/ian-cowley/Glacier.Polaris), [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot), [`Glacier.Desktop`](https://github.com/ian-cowley/Glacier.Desktop), [`Glacier.Showcase`](https://github.com/ian-cowley/Glacier.Showcase), [`tinypdf-csharp`](https://github.com/ian-cowley/tinypdf-csharp)
 
 ## Problem Solved
 
@@ -9,7 +11,16 @@ Monitoring systems often split ingestion, archival, live charting, and PDF repor
 ## Flow Diagram
 
 ```mermaid
-%%{init: {'theme': 'dark', 'themeVariables': { 'darkMode': true }}}%%
+%%{init: {'theme': 'base', 'themeVariables': {
+  'background': '#0f1014',
+  'primaryColor': '#181a20',
+  'primaryTextColor': '#e5e7eb',
+  'primaryBorderColor': '#06b6d4',
+  'lineColor': '#8b93a3',
+  'secondaryColor': '#131419',
+  'tertiaryColor': '#1e2028',
+  'fontFamily': 'Inter, Segoe UI, sans-serif'
+}}}%%
 flowchart LR
     Stream["Sensor / Tick Stream"] -->|"Lock-Free Buffer"| Chrono["Time-Series Kernel\nGlacier.Chrono"]
     Chrono -->|"Export Arrow / Parquet"| Store["ACID WAL & Formats\nGlacier.Storage & Formats"]
@@ -17,12 +28,12 @@ flowchart LR
     Plot --> UI["Desktop / Blazor Cockpit\nGlacier.Desktop & Showcase"]
     Chrono -->|"Batch Summary"| PDF["Vector PDF Export\ntinypdf-csharp"]
 
-    style Stream fill:#30363d,stroke:#8b949e,color:#ffffff
-    style Chrono fill:#1f6feb,stroke:#58a6ff,color:#ffffff
-    style Store fill:#238636,stroke:#3fb950,color:#ffffff
-    style Plot fill:#8957e5,stroke:#bc8cff,color:#ffffff
-    style UI fill:#1f6feb,stroke:#58a6ff,color:#ffffff
-    style PDF fill:#238636,stroke:#3fb950,color:#ffffff
+    style Stream fill:#131419,stroke:#8b93a3,color:#e5e7eb
+    style Chrono fill:#181a20,stroke:#10b981,color:#e5e7eb
+    style Store fill:#181a20,stroke:#10b981,color:#e5e7eb
+    style Plot fill:#181a20,stroke:#f59e0b,color:#e5e7eb
+    style UI fill:#181a20,stroke:#f59e0b,color:#e5e7eb
+    style PDF fill:#181a20,stroke:#f43f5e,color:#e5e7eb
 ```
 
 ## Integration Steps
@@ -30,4 +41,6 @@ flowchart LR
 1. Ingest timestamped events into `Glacier.Chrono` using lock-free ring buffers and Gorilla XOR compression.
 2. Persist durable snapshots with `Glacier.Storage` and export historical partitions to Parquet via `Glacier.Formats`.
 3. Render millions of historical points at 60 FPS using `Glacier.Plot` SIMD LTTB decimation inside `Glacier.Desktop` or `Glacier.Showcase`.
-4. Generate batch client summary PDFs at high throughput with `tinypdf-csharp`.
+4. Generate batch client summary PDFs at `20,000+` PDFs/sec with `tinypdf-csharp`.
+
+Explore UI testing and layout patterns in [Track 4: Glacier UIs & Quality Gates](../training/track_04_glacier_uis_testing.md).

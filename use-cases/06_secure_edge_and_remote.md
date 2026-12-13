@@ -1,6 +1,8 @@
 # Use Case 06: Secure Edge, Bulk ETL & Remote Operations
 
-**Packages:** `Glacier.Shield`, `Glacier.Codec`, `Glacier.Forge`, `Glacier.Remote`, `Glacier.Mobile`, `SpanCoder`
+![Secure Edge & Remote Operations](assets/uc06_edge_remote.jpg)
+
+**Packages:** [`Glacier.Shield`](https://github.com/ian-cowley/Glacier.Shield), [`Glacier.Codec`](https://github.com/ian-cowley/Glacier.Codec), [`Glacier.Forge`](https://github.com/ian-cowley/Glacier.Forge), [`Glacier.Remote`](https://github.com/ian-cowley/Glacier.Remote), [`Glacier.Mobile`](https://github.com/ian-cowley/Glacier.Mobile), [`SpanCoder`](https://github.com/ian-cowley/SpanCoder)
 
 ## Problem Solved
 
@@ -9,19 +11,28 @@ Enterprise engineering teams need post-quantum cryptography readiness checks, ze
 ## System Map
 
 ```mermaid
-%%{init: {'theme': 'dark', 'themeVariables': { 'darkMode': true }}}%%
+%%{init: {'theme': 'base', 'themeVariables': {
+  'background': '#0f1014',
+  'primaryColor': '#181a20',
+  'primaryTextColor': '#e5e7eb',
+  'primaryBorderColor': '#06b6d4',
+  'lineColor': '#8b93a3',
+  'secondaryColor': '#131419',
+  'tertiaryColor': '#1e2028',
+  'fontFamily': 'Inter, Segoe UI, sans-serif'
+}}}%%
 flowchart LR
     Shield["Passive PQC Audit\nGlacier.Shield"] -->|"Migration Findings"| Codec["BLAKE3 / ML-KEM / Zstd\nGlacier.Codec"]
     JSONL["JSONL Streams"] -->|"UTF-8 Span Validation"| Forge["Bulk SQL / PG Loader\nGlacier.Forge"]
     Host["LAN Desktop Host\nGlacier.Remote"] <-->|"Encrypted Frame Stream"| Client["Avalonia Viewer\nGlacier.Remote.App"]
     Edge["On-Device Inference\nGlacier.Mobile"] <--> Codec
 
-    style Shield fill:#da3633,stroke:#f85149,color:#ffffff
-    style Codec fill:#1f6feb,stroke:#58a6ff,color:#ffffff
-    style Forge fill:#238636,stroke:#3fb950,color:#ffffff
-    style Host fill:#8957e5,stroke:#bc8cff,color:#ffffff
-    style Client fill:#1f6feb,stroke:#58a6ff,color:#ffffff
-    style Edge fill:#238636,stroke:#3fb950,color:#ffffff
+    style Shield fill:#181a20,stroke:#f43f5e,color:#e5e7eb
+    style Codec fill:#181a20,stroke:#f43f5e,color:#e5e7eb
+    style Forge fill:#181a20,stroke:#10b981,color:#e5e7eb
+    style Host fill:#181a20,stroke:#f43f5e,color:#e5e7eb
+    style Client fill:#181a20,stroke:#f59e0b,color:#e5e7eb
+    style Edge fill:#181a20,stroke:#f59e0b,color:#e5e7eb
 ```
 
 ## Integration Steps
@@ -30,3 +41,5 @@ flowchart LR
 2. Upgrade hashing, compression, and key exchange primitives using `Glacier.Codec` (BLAKE3, AES-GCM, ML-KEM, Zstandard).
 3. Validate and bulk-load JSONL streams directly into SQL Server or PostgreSQL with `Glacier.Forge`.
 4. Administer local build nodes or mobile edge targets over LAN with `Glacier.Remote` without external relays.
+
+Review cross-cutting security standards in [Standards & Testing Playbook](../STANDARDS_AND_TESTING.md).
