@@ -1,13 +1,13 @@
-# Glacier Ecosystem Catalog (45 Active Public Repositories)
+# Glacier Ecosystem Catalog (46 Active Public Repositories)
 
-Every active, non-archived public repository under [`github.com/ian-cowley`](https://github.com/ian-cowley) in the Glacier platform (45 repositories across six pillars plus this [`Glacier.Ecosystem`](https://github.com/ian-cowley/Glacier.Ecosystem) hub).
+Every active, non-archived public repository under [`github.com/ian-cowley`](https://github.com/ian-cowley) in the Glacier platform (46 repositories across six pillars plus this [`Glacier.Ecosystem`](https://github.com/ian-cowley/Glacier.Ecosystem) hub).
 
 > [!NOTE]
 > All repositories target **.NET 10** (`net10.0`) unless noted otherwise (`Glacier.Strix` targets bare-metal C++20 / Vulkan 1.4 on AMD Strix Point).
 
 ---
 
-## Pillar 1: DataFrames, SQL, Storage & Search (9)
+## Pillar 1: DataFrames, SQL, Storage & Search (10)
 
 ![Pillar 1: Data, SQL, Storage & Search](assets/pillar_01_data.jpg)
 
@@ -21,7 +21,8 @@ Every active, non-archived public repository under [`github.com/ian-cowley`](htt
 | **[Glacier.Forge](https://github.com/ian-cowley/Glacier.Forge)** | 4 | Native AOT JSONL validator and bulk loader for SQL Server and PostgreSQL with web cockpit. |
 | **[Glacier.Grep](https://github.com/ian-cowley/Glacier.Grep)** | 1 | SIMD-accelerated UTF-8 file search CLI and Native AOT MCP server honoring `.gitignore` rules. |
 | **[Glacier.DocTree](https://github.com/ian-cowley/Glacier.DocTree)** | 0 | Hierarchical Markdown AST parser and structural chunker preserving headings, lists, and code blocks. |
-| **[Glacier.Scrape](https://github.com/ian-cowley/Glacier.Scrape)** | 1 / 4 | Zero-alloc `Span` HTML5 tokenizer, SoA DOM, CSS selector engine, polite crawler, CLI, and Scrape Inspector UI. |
+| **[Glacier.Scrape](https://github.com/ian-cowley/Glacier.Scrape)** | 1 / 4 | Zero-alloc `Span` HTML5 tokenizer, SoA DOM, CSS selector engine, polite crawler, SIMD `TextSanitizer`, CLI, and Scrape Inspector UI. |
+| **[Glacier.Pdf](https://github.com/ian-cowley/Glacier.Pdf)** | 4 | Pure C# PDF/HTML text reader, corrupt-`/ToUnicode` visual glyph recovery (AVX-512 GEMM), stealth-text sanitization, and `glacier-pdf` CLI. |
 
 ---
 
@@ -82,7 +83,7 @@ Every active, non-archived public repository under [`github.com/ian-cowley`](htt
 | Repository | Tier | Purpose |
 | :--- | :---: | :--- |
 | **[Glacier.Plot](https://github.com/ian-cowley/Glacier.Plot)** | 4 | GPU/SIMD 2D plotting engine rendering 10M+ points at 60–120 FPS with LTTB decimation over `Polaris`/`Tensor`. |
-| **[Glacier.Graphics](https://github.com/ian-cowley/Glacier.Graphics)** | 4 | Pure managed 2D vector path engine, analytical rasterizer, TrueType fonts, PNG/JPEG, and PDF 1.7 export. |
+| **[Glacier.Graphics](https://github.com/ian-cowley/Glacier.Graphics)** | 4 | Pure managed 2D vector path engine, analytical rasterizer, TrueType/WOFF1/WOFF2 fonts + `AdobeGlyphList`, PNG/JPEG, and PDF 1.7 export. |
 | **[Glacier.Media](https://github.com/ian-cowley/Glacier.Media)** | 3 | Generative audio, image, and video engine (FLUX.1 DiT, Wan 2.1, Kokoro/KittenTTS, Whisper STT). |
 | **[Glacier.Desktop](https://github.com/ian-cowley/Glacier.Desktop)** | 4 | Retained-mode GPU UI engine, virtualized 1M-row grid, AVX-512 flexbox, and cross-platform HAL. |
 | **[Glacier.Mobile](https://github.com/ian-cowley/Glacier.Mobile)** | 4 | Native AOT mobile UI tree, lock-free touch ring buffer, Metal/Vulkan swapchains, and edge inference host. |

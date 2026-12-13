@@ -5,10 +5,10 @@
 [![Docs & Labs CI](https://github.com/ian-cowley/Glacier.Ecosystem/actions/workflows/docs-check.yml/badge.svg)](https://github.com/ian-cowley/Glacier.Ecosystem/actions/workflows/docs-check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0891b2.svg)](LICENSE)
 [![.NET 10+](https://img.shields.io/badge/.NET-10%2B-512bd4.svg)](https://dotnet.microsoft.com/)
-[![45 Repositories](https://img.shields.io/badge/Public%20Repos-45-06b6d4.svg)](CATALOG.md)
+[![46 Repositories](https://img.shields.io/badge/Public%20Repos-46-06b6d4.svg)](CATALOG.md)
 [![Glacier Software](https://img.shields.io/badge/Glacier-Software-0891b2.svg)](https://glaciersoftware.dev/)
 
-**Glacier** is a suite of **45 active public `.NET 10+` repositories** built in pure C# to keep columnar analytics, scientific computing, computer vision, GraphRAG, and GPU inference inside one zero-copy process address space.
+**Glacier** is a suite of **46 active public `.NET 10+` repositories** built in pure C# to keep columnar analytics, scientific computing, computer vision, GraphRAG, and GPU inference inside one zero-copy process address space.
 
 ![Glacier Ecosystem Architecture](assets/ecosystem_architecture.jpg)
 
@@ -30,7 +30,7 @@ Glacier runs every layer natively on **.NET 10**:
 | Guide | What You Will Find | Best For |
 | :--- | :--- | :--- |
 | **[Your First 15 Minutes](GETTING_STARTED.md)** | Install `.NET 10`, pick a starting package, and run your first 10-line C# or notebook example | Newcomers starting from scratch |
-| **[Repository Catalog](CATALOG.md)** | Directory of all 45 active public Glacier repositories grouped by pillar and tier | Exploring what exists |
+| **[Repository Catalog](CATALOG.md)** | Directory of all 46 active public Glacier repositories grouped by pillar and tier | Exploring what exists |
 | **[Python-to-Glacier Rosetta Stone](PYTHON_TO_GLACIER.md)** | Side-by-side mapping and code translations from 25+ Python libraries to Glacier C# | Python developers migrating |
 | **[Package Decision Guide](DECISION_GUIDE.md)** | Flowcharts and comparison tables resolving overlapping libraries | Choosing the right package |
 | **[Architecture Blueprint (Arc42)](ARCHITECTURE.md)** | Formal 12-section architecture (`DMC-GLACIER-ECOSYSTEM-040-001`) and C4 Mermaid models | Architects and contributors |
@@ -72,7 +72,7 @@ flowchart LR
 
 | Pillar | Flagship Repositories | Replaces in Python / Legacy Stacks |
 | :--- | :--- | :--- |
-| **1. Data, SQL, Storage & Search** | `Glacier.Polaris`, `Glacier.Sql`, `Glacier.Formats`, `Glacier.Storage`, `Glacier.Chrono`, `Glacier.Forge`, `Glacier.Grep`, `Glacier.DocTree`, `Glacier.Scrape` | Pandas, Polars, DuckDB, SQLite, Parquet, Ripgrep, BeautifulSoup, Scrapy |
+| **1. Data, SQL, Storage & Search** | `Glacier.Polaris`, `Glacier.Sql`, `Glacier.Formats`, `Glacier.Storage`, `Glacier.Chrono`, `Glacier.Forge`, `Glacier.Grep`, `Glacier.DocTree`, `Glacier.Scrape`, `Glacier.Pdf` | Pandas, Polars, DuckDB, SQLite, Parquet, Ripgrep, BeautifulSoup, Scrapy, PyMuPDF/pdfplumber |
 | **2. Science, Classical ML & Vision** | `Glacier.Sci`, `Glacier.ML`, `Glacier.Vision`, `Glacier.Onnx`, `Glacier.Data` | SciPy, Scikit-Learn, OpenCV, ONNX Runtime, Keras DataLoaders |
 | **3. Deep Learning & GPU Compute** | `Glacier.Tensor`, `Glacier.Gpu`, `Glacier.Compute`, `Glacier.Quant`, `Glacier.Tune`, `Glacier.Cluster`, `Glacier.Strix`, `Glacier.Inference` | PyTorch, CuPy, bitsandbytes, Unsloth/PEFT, Ray, llama.cpp |
 | **4. Serving, Agents & GraphRAG** | `Glacier.Serve`, `Glacier.Cli`, `Glacier.Agent`, `Glacier.Rag`, `Glacier.Vector`, `Glacier.Graph`, `Glacier.MemEx`, `Glacier.Bundle`, `Glacier.Clavier`, `Glacier.Inkling2` | vLLM, Ollama, FastAPI, LangChain, ChromaDB, Neo4j |
