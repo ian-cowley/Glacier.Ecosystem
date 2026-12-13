@@ -1,0 +1,31 @@
+{
+  "Id": "lab03visscrape03",
+  "Title": "Lab 03: Glacier.Scrape & Glacier.Vision Pipeline",
+  "FormatVersion": "1.0",
+  "CreatedUtc": "2026-12-13T05:25:00Z",
+  "ModifiedUtc": "2026-12-13T05:25:00Z",
+  "Metadata": {
+    "track": "Track 1 - Module 3",
+    "author": "Glacier Software"
+  },
+  "Cells": [
+    {
+      "Id": "cell_md_1",
+      "Kind": "Markdown",
+      "Source": "# Lab 03: HTML CSS Extraction & Classical Computer Vision\nCombine `Glacier.Scrape` DOM selection with `Glacier.Vision` grayscale, blur, and Canny edge detection.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_1",
+      "Kind": "CSharp",
+      "Source": "using Glacier.Scrape.Dom;\nusing Glacier.Scrape.Selectors;\n\nstring html = \"<section><div class='item'><span>Sensor A</span><b>99.4</b></div><div class='item'><span>Sensor B</span><b>97.8</b></div></section>\";\nvar doc = CompactHtmlDocument.Parse(html);\nvar sel = CssSelectorEngine.Compile(\"div.item > b\");\nforeach (int id in sel.Select(doc))\n{\n    Console.WriteLine($\"Reading: {doc.GetInnerText(id)}\");\n}",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_2",
+      "Kind": "CSharp",
+      "Source": "using Glacier.Vision.Core;\nusing Glacier.Vision.Color;\nusing Glacier.Vision.Edges;\nusing Glacier.Vision.Io;\n\nusing var rgb = ImageCodecBridge.CreateTestPattern(\"Shapes\", 256, 192);\nusing var gray = new ImageBuffer<byte>(256, 192, 1);\nusing var edges = new ImageBuffer<byte>(256, 192, 1);\nColorConverter.Rgb24ToGray8(rgb.View, gray.View);\nEdgeDetectors.Sobel(gray.View, edges.View);\nConsole.WriteLine($\"Edge map computed cleanly: {edges.Width}x{edges.Height}\");",
+      "Metadata": {}
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+# OS & Editor
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+
+# Test & Build
+[Bb]in/
+[Oo]bj/
+[Tt]est[Rr]esults/
+
+# Mandatory Glacier Zero Secrets Policy
+appsettings*.json
+!appsettings.template.json
+*.env
+*.env.*
+*.env*
+.env*
+*.vault
+*.secret
+*.pfx
+*.pem
+*.key
+secrets.json

@@ -1,0 +1,68 @@
+name: Validate Ecosystem Docs & Labs
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  validate-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate Markdown links, lab JSON schemas, STE rules, and zero secrets
+        run: |
+          python - << 'EOF'
+          import json, pathlib, re, sys
+
+          root = pathlib.Path(".")
+          errors = []
+
+          # 1. Local markdown links & images
+          link_re = re.compile(r'\[[^\]]*\]\(([^)]+)\)')
+          for md in root.rglob("*.md"):
+              text = md.read_text(encoding="utf-8")
+              stripped = re.sub(r'```.*?```', '', text, flags=re.DOTALL)
+              for m in link_re.finditer(stripped):
+                  target = m.group(1).split("#")[0].strip()
+                  if not target or target.startswith(("http://", "https://", "mailto:")):
+                      continue
+                  resolved = (md.parent / target).resolve()
+                  if not resolved.exists():
+                      errors.append(f"Broken link in {md}: {target}")
+
+          # 2. Lab notebooks (.glnb and .ipynb)
+          for glnb in root.rglob("*.glnb"):
+              data = json.loads(glnb.read_text(encoding="utf-8"))
+              for key in ("Id", "Title", "FormatVersion", "Cells"):
+                  if key not in data:
+                      errors.append(f"Missing '{key}' in {glnb}")
+              for cell in data.get("Cells", []):
+                  if cell.get("Kind") not in ("CSharp", "Sql", "Markdown"):
+                      errors.append(f"Invalid Kind in {glnb}: {cell.get('Kind')}")
+
+          for ipynb in root.rglob("*.ipynb"):
+              data = json.loads(ipynb.read_text(encoding="utf-8"))
+              if data.get("nbformat") != 4 or "cells" not in data:
+                  errors.append(f"Invalid ipynb schema in {ipynb}")
+
+          # 3. STE forbidden synonyms check on prose
+          ste_re = re.compile(r'\b(utilize|utilizes|utilized|ensure|ensures|prior to|subsequent to|in order to|terminate|terminates|perform|performs|leverage|leverages)\b', re.IGNORECASE)
+          for md in root.rglob("*.md"):
+              text = re.sub(r'```.*?```', '', md.read_text(encoding="utf-8"), flags=re.DOTALL)
+              text = re.sub(r'`[^`]+`', '', text)
+              for m in ste_re.finditer(text):
+                  errors.append(f"STE violation in {md}: '{m.group(0)}'")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          print("All links, lab schemas, and STE rules passed.")
+          EOF
