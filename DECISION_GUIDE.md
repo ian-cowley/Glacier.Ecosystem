@@ -54,7 +54,8 @@ flowchart TD
 | If you need... | Use | Why |
 | :--- | :--- | :--- |
 | Image filtering, Canny edges, contours, FAST/ORB keypoints, homography, optical flow | **`Glacier.Vision`** | Classical CV operators over zero-copy `ImageBuffer<T>` |
-| Vector shapes, bezier curves, TrueType text, PNG/JPEG codecs, PDF 1.7 export | **`Glacier.Graphics`** | Pure managed 2D rasterizer and font/image codec layer |
+| Vector shapes, bezier curves, TrueType text, PNG/JPEG codecs, PDF 1.7 export | **`Glacier.Graphics`** | Pure managed 2D rasterizer and font/image/PDF 1.7 writer |
+| Extract text from PDFs, repair corrupt `/ToUnicode`, sanitize HTML `@font-face` | **`Glacier.Pdf`** | Native AOT PDF/HTML parser with AVX-512 visual glyph recovery |
 | Interactive 60 FPS scientific charts and LTTB decimation | **`Glacier.Plot`** | SIMD LTTB decimation over 10M+ points (`Polaris` / `Tensor`) |
 | Neural image/video/speech generation (FLUX.1, Wan 2.1, TTS, Whisper STT) | **`Glacier.Media`** | Diffusion and audio pipelines built over `Glacier.Inference` |
 

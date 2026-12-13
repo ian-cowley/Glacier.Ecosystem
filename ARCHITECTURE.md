@@ -8,7 +8,7 @@
 
 ## 1. Introduction and Goals
 
-Glacier is an integrated ecosystem of 45 active public `.NET 10+` repositories (plus this architecture hub) delivering columnar analytics, relational SQL, scientific computing, computer vision, scraping, vector/graph retrieval, LLM inference, bare-metal GPU compute, and native desktop/web UIs inside one managed process.
+Glacier is an integrated ecosystem of 46 active public `.NET 10+` repositories (plus this architecture hub) delivering columnar analytics, relational SQL, scientific computing, computer vision, document extraction, scraping, vector/graph retrieval, LLM inference, bare-metal GPU compute, and native desktop/web UIs inside one managed process.
 
 | Priority | Quality Goal | Concrete Engineering Target |
 | :---: | :--- | :--- |
@@ -103,7 +103,7 @@ Glacier resolves Python's serialization bottleneck with four structural choices:
 flowchart BT
     T0["Tier 0 — Core Formats & Data Primitives\nPolaris · Formats · Storage · Chrono · DocTree · Onnx · RingBuffer"]
     T1["Tier 1 — Indexing, SQL, Crypto & Scraping\nSql · Graph · Vector · Bundle · Codec · Compute · Gpu · Grep · Scrape"]
-    T2["Tier 2 — Math, ML, Vision, Autograd & Quantization\nSci · ML · Vision · Tensor · Quant · Tune · Rag · MemEx · Clavier"]
+    T2["Tier 2 — Math, ML, Vision, PDF, Autograd & Quantization\nSci · ML · Vision · Pdf · Tensor · Quant · Tune · Rag · MemEx · Clavier"]
     T3["Tier 3 — Serving, Inference & Distributed Fleets\nInference · Serve · Cluster · Data · Media · Strix · Inkling2"]
     T4["Tier 4 — Desktop Apps, IDEs, CLIs & Tools\nNotebook · Studio · SpanCoder · Showcase · Desktop · Mobile · Plot · Graphics · Forge · Cli · Remote · Shield · Game"]
 
@@ -154,7 +154,7 @@ sequenceDiagram
 | Deployment Profile | Target Components | Distribution Form |
 | :--- | :--- | :--- |
 | **Library NuGet Consumption** | Tier 0–3 engines (`Polaris`, `Sci`, `Vision`, `Scrape`, `Tensor`, `Rag`) | NuGet packages (`PackageReference` / local `ProjectReference`) |
-| **Serverless / Edge CLI** | `Glacier.Cli`, `Glacier.Scrape.Cli`, `Glacier.Shield`, `Glacier.Forge` | Native AOT single-file binary (`40–120 MB`, `<15 ms` startup) |
+| **Serverless / Edge CLI** | `Glacier.Cli`, `Glacier.Scrape.Cli`, `Glacier.Shield`, `Glacier.Forge`, `Glacier.Pdf` | Native AOT single-file binary (`40–120 MB`, `<15 ms` startup) |
 | **Desktop Workbenches** | `Glacier.Notebook`, `Glacier.Studio`, `SpanCoder`, `Glacier.Vision`, `Glacier.Scrape`, `Glacier.Remote` | `Photino.Blazor` (`WebView2`) or `Avalonia 11` desktop binaries |
 | **Distributed GPU Fleet** | `Glacier.Serve`, `Glacier.Cluster`, `Glacier.Inference`, `Glacier.Strix` | Coordinator + Worker nodes over binary `System.IO.Pipelines` framing |
 

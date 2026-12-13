@@ -1,7 +1,7 @@
 # Glacier Ecosystem Documentation Audit & Roadmap
 
 **Audit Date:** 2026-12-13  
-**Scope:** Architecture hub (`Glacier.Ecosystem`), profile hub (`ian-cowley/README.md`), and the **45** active public repositories across Pillars 1–6.
+**Scope:** Architecture hub (`Glacier.Ecosystem`), profile hub (`ian-cowley/README.md`), and the **46** active public repositories across Pillars 1–6.
 
 ---
 
@@ -14,7 +14,7 @@ Every public-facing README, architecture blueprint, hands-on training module, li
 | **Workspace & Profile Front Doors** | Root `README.md`, `ian-cowley/README.md` | Rewrote workspace root into a progressive onboarding door linking all six pillars, benchmark reports, and `Glacier.Ecosystem`; fixed root `LICENSE` link to `Glacier.Ecosystem/LICENSE`. |
 | **Ecosystem Hub & Training (Phase 1–3)** | `Glacier.Ecosystem` | Added [Your First 15 Minutes with Glacier](GETTING_STARTED.md); updated `README.md`, `CATALOG.md`, `PYTHON_TO_GLACIER.md`, `DECISION_GUIDE.md`, `ARCHITECTURE.md`, `STANDARDS_AND_TESTING.md`, and 6 use-case blueprints; expanded the 4 training syllabi (`track_01..04*.md`) into **16 full 7-part hands-on module lessons** (`track-01..04/module-01..04.md`) paired with **10 guided interactive notebooks** (`05`–`10` upgraded into 8-cell guided labs with exercises and output verification). |
 | **Visual Asset System** | 53 folders + `Glacier.Ecosystem` | Generated 4 missing `1600×460` banners (`Data`, `Onnx`, `Video`, `E2E.Tests`) and 60 new `1280×720` Matte Obsidian 3D renders (`17` hub/use-case/track visuals + `43` repo `overview.jpg` visuals), preserving existing `architecture.jpg` assets on 7 repos. |
-| **Pillar 1 & 2 (Data, SciPy, ML, CV)** | 14 repositories | Rewrote 14 `README.md` files (83–118 lines), added 11 `docs/tutorials/01_getting_started.md` guides, added `LICENSE` to `Formats` and `Forge` (`14/14` covered), built and ran 3 new `samples/` (`Sql.Demo`, `Sci.Demo`, `Formats.Demo`), published measured `docs/benchmarks.md` for `Formats`, `Grep`, and `DocTree`, and cleaned `Glacier.Polaris/docs/archive/`. |
+| **Pillar 1 & 2 (Data, SciPy, ML, CV, PDF)** | 15 repositories | Rewrote 14 `README.md` files (83–118 lines) plus unified `Glacier.Pdf` (`banner.jpg`, `overview.jpg`, `Glacier.Pdf.Demo`), added 11 `docs/tutorials/01_getting_started.md` guides, added `LICENSE` to `Formats` and `Forge` (`15/15` covered), built and ran 4 new `samples/` (`Sql.Demo`, `Sci.Demo`, `Formats.Demo`, `Pdf.Demo`), published measured `docs/benchmarks.md` for `Formats`, `Grep`, `DocTree`, and `Pdf`, and cleaned `Glacier.Polaris/docs/archive/`. |
 | **Pillar 3 (Tensors, GPU, LLM)** | 8 repositories | Rewrote 8 `README.md` files (80–100 lines), added 8 `01_getting_started.md` tutorials, split `Glacier.Strix` into `docs/{manual,architecture,benchmarks}.md` plus `docs/reference/c_abi.md` (`STRIX_ABI_VERSION 2`), and built/ran `Glacier.Quant.Demo` and `Glacier.Inference.Demo`. |
 | **Pillar 4 (Serving, Agents, RAG)** | 9 repositories | Rewrote 9 `README.md` files (74–93 lines), tightened `Glacier.MemEx` (189 to 93 lines, added `LICENSE` and XML docs `<GenerateDocumentationFile>true</GenerateDocumentationFile>`), added 9 `01_getting_started.md` guides, built/ran `Glacier.Agent.Demo` and `Glacier.MemEx.Demo`, published standalone `docs/mcp.md` on `Agent` and `MemEx`, and published measured `docs/benchmarks.md` on `Cli`, `Bundle`, and `Clavier`. |
 | **Pillar 5 (UI, Media, IDEs)** | 10 repositories | Rewrote 10 `README.md` files (75–117 lines), added 9 `01_getting_started.md` guides, added `LICENSE` to `Media` (`10/10` covered), fixed `Glacier.Notebook` command paths, and preserved `Glacier Studio` brand rules. |
@@ -43,9 +43,9 @@ Every public-facing README, architecture blueprint, hands-on training module, li
 
 ## 3. Verified Phase 2 Build & Baseline Status
 
-- **MIT `LICENSE` Coverage:** **`45 / 45`** active public repositories ship a root `LICENSE` file linked from their `README.md`.
+- **MIT `LICENSE` Coverage:** **`46 / 46`** active public repositories ship a root `LICENSE` file linked from their `README.md`.
 - **Pillar 6 `SECURITY.md` Coverage:** **`3 / 3`** public Pillar 6 repositories (`Codec`, `Shield`, `Remote`) maintain non-secret `SECURITY.md` policies.
-- **New `samples/` Builds (`0` Warnings, `0` Errors under `-c Release -p:NuGetAudit=false`, exit `0` run):** `Glacier.Sql.Demo`, `Glacier.Sci.Demo`, `Glacier.Formats.Demo`, `Glacier.Quant.Demo`, `Glacier.Inference.Demo`, `Glacier.Agent.Demo`, `Glacier.MemEx.Demo`, plus existing `Glacier.Codec.PqcExamples`.
+- **New `samples/` Builds (`0` Warnings, `0` Errors under `-c Release -p:NuGetAudit=false`, exit `0` run):** `Glacier.Sql.Demo`, `Glacier.Sci.Demo`, `Glacier.Formats.Demo`, `Glacier.Pdf.Demo`, `Glacier.Quant.Demo`, `Glacier.Inference.Demo`, `Glacier.Agent.Demo`, `Glacier.MemEx.Demo`, plus existing `Glacier.Codec.PqcExamples`.
 - **`Glacier.MemEx` XML Docs:** `<GenerateDocumentationFile>true</GenerateDocumentationFile>` enabled (`<NoWarn>$(NoWarn);CS1591;CS0419</NoWarn>` suppressed missing-XML warnings and one `HippoRagSpreadingActivation.cs` ambiguous `cref`). `Glacier.MemEx.Tests` passed `157/158` (`T1b_ExplicitNpuUrl_WorksOverRealLoopbackSocket` failed on `Assert.True(initialized)` in the sandboxed environment).
 
 ---

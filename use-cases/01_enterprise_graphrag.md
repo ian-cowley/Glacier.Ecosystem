@@ -2,7 +2,7 @@
 
 ![Enterprise GraphRAG Architecture](assets/uc01_graphrag.jpg)
 
-**Packages:** [`Glacier.DocTree`](https://github.com/ian-cowley/Glacier.DocTree), [`Glacier.Vector`](https://github.com/ian-cowley/Glacier.Vector), [`Glacier.Graph`](https://github.com/ian-cowley/Glacier.Graph), [`Glacier.MemEx`](https://github.com/ian-cowley/Glacier.MemEx), [`Glacier.Bundle`](https://github.com/ian-cowley/Glacier.Bundle), [`Glacier.Rag`](https://github.com/ian-cowley/Glacier.Rag), [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference), [`Glacier.Serve`](https://github.com/ian-cowley/Glacier.Serve), [`Glacier.Agent`](https://github.com/ian-cowley/Glacier.Agent)
+**Packages:** [`Glacier.Pdf`](https://github.com/ian-cowley/Glacier.Pdf), [`Glacier.DocTree`](https://github.com/ian-cowley/Glacier.DocTree), [`Glacier.Vector`](https://github.com/ian-cowley/Glacier.Vector), [`Glacier.Graph`](https://github.com/ian-cowley/Glacier.Graph), [`Glacier.MemEx`](https://github.com/ian-cowley/Glacier.MemEx), [`Glacier.Bundle`](https://github.com/ian-cowley/Glacier.Bundle), [`Glacier.Rag`](https://github.com/ian-cowley/Glacier.Rag), [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference), [`Glacier.Serve`](https://github.com/ian-cowley/Glacier.Serve), [`Glacier.Agent`](https://github.com/ian-cowley/Glacier.Agent)
 
 ## Problem Solved
 
@@ -43,7 +43,7 @@ flowchart LR
 
 ## Integration Sequence
 
-1. Parse repository docs and specs with `Glacier.DocTree` so headings and code blocks stay intact.
+1. Extract clean text from source PDFs and HTML with `Glacier.Pdf`, then parse repository docs and specs with `Glacier.DocTree` so headings and code blocks stay intact.
 2. Index chunk embeddings into `Glacier.Vector` (`HNSW` / `IVF-PQ`) and entity links into `Glacier.Graph` (`GCSR`).
 3. Record tool outcomes in `Glacier.MemEx` with ACT-R temporal decay.
 4. Pack top-ranked chunks, 2-hop subgraphs, and episodic context under a hard token limit via `Glacier.Bundle`.

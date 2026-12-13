@@ -21,6 +21,7 @@ Use this mapping when migrating workflows, notebooks, or production services fro
 | **OpenCV** | [`Glacier.Vision`](https://github.com/ian-cowley/Glacier.Vision) | Pooled `ImageBuffer<T>`, SIMD filters, Canny, FAST/ORB, optical flow |
 | **Matplotlib / Seaborn** | [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot) | 60–120 FPS plotting on 10M+ points via SIMD LTTB decimation |
 | **BeautifulSoup / Scrapy / Selenium** | [`Glacier.Scrape`](https://github.com/ian-cowley/Glacier.Scrape) | `0 B` `Span` HTML5 tokenizer, CSS selectors, polite crawler, CLI |
+| **PyPDF / pdfplumber / pdfminer** | [`Glacier.Pdf`](https://github.com/ian-cowley/Glacier.Pdf) | Native AOT PDF/HTML text extractor + visual `/ToUnicode` glyph recovery |
 | **Jupyter Notebook** | [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook) | Persistent Roslyn C# + SQL + Markdown IDE with `.ipynb` v4.5 I/O |
 | **vLLM / Ollama / llama.cpp** | [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference) + [`Glacier.Serve`](https://github.com/ian-cowley/Glacier.Serve) | PagedAttention + continuous batching + Native AOT HTTP |
 | **Unsloth / PEFT / TRL** | [`Glacier.Tune`](https://github.com/ian-cowley/Glacier.Tune) + [`Glacier.Quant`](https://github.com/ian-cowley/Glacier.Quant) | In-VRAM LoRA, DPO, AWQ/GPTQ calibration, and GGUF fusion |
