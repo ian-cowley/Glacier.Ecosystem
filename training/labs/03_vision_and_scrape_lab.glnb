@@ -1,30 +1,32 @@
 {
   "Id": "lab03visscrape03",
-  "Title": "Lab 03: Glacier.Scrape & Glacier.Vision Pipeline",
-  "FormatVersion": "1.0",
+  "Title": "Lab 03: Glacier.Scrape 2.0 & Glacier.Vision 2.0 Pipeline",
+  "FormatVersion": "2.0",
+  "ExecutionMode": "ReactiveDag",
   "CreatedUtc": "2026-12-13T05:25:00Z",
-  "ModifiedUtc": "2026-12-13T05:25:00Z",
+  "ModifiedUtc": "2026-12-15T12:45:00Z",
   "Metadata": {
     "track": "Track 1 - Module 3",
-    "author": "Glacier Software"
+    "author": "Glacier Software",
+    "ecosystem": "Glacier v2.0.0"
   },
   "Cells": [
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 03: HTML CSS Extraction & Classical Computer Vision\nCombine `Glacier.Scrape` DOM selection with `Glacier.Vision` grayscale, blur, and Canny edge detection.",
+      "Source": "# Lab 03: HTML Extraction, RAG Markdown & Classical Vision 2.0\nCombine `Glacier.Scrape 2.0.0` DOM selection and `HtmlToMarkdownConverter` with `Glacier.Vision 2.0.0` grayscale, Sobel edges, and lossless WebP export.",
       "Metadata": {}
     },
     {
       "Id": "cell_cs_1",
       "Kind": "CSharp",
-      "Source": "using Glacier.Scrape.Dom;\nusing Glacier.Scrape.Selectors;\n\nstring html = \"<section><div class='item'><span>Sensor A</span><b>99.4</b></div><div class='item'><span>Sensor B</span><b>97.8</b></div></section>\";\nvar doc = CompactHtmlDocument.Parse(html);\nvar sel = CssSelectorEngine.Compile(\"div.item > b\");\nforeach (int id in sel.Select(doc))\n{\n    Console.WriteLine($\"Reading: {doc.GetInnerText(id)}\");\n}",
+      "Source": "using Glacier.Scrape.Dom;\nusing Glacier.Scrape.Extract;\nusing Glacier.Scrape.Selectors;\n\nstring html = \"<article><h1>Sensors</h1><div class='item'><span>Sensor A</span><b>99.4</b></div><div class='item'><span>Sensor B</span><b>97.8</b></div></article>\";\nCompactHtmlDocument doc = CompactHtmlDocument.Parse(html);\nCompiledCssSelector sel = CssSelectorEngine.Compile(\"div.item > b\");\nforeach (CompactHtmlNode node in sel.MatchAll(doc))\n{\n    Console.WriteLine($\"Reading: {node.Text}\");\n}\n\nMarkdownDocumentResult md = HtmlToMarkdownConverter.ConvertWithMetadata(doc);\nDisplay(md, title: \"Scrape 2.0 Markdown\");",
       "Metadata": {}
     },
     {
       "Id": "cell_cs_2",
       "Kind": "CSharp",
-      "Source": "using Glacier.Vision.Core;\nusing Glacier.Vision.Color;\nusing Glacier.Vision.Edges;\nusing Glacier.Vision.Io;\n\nusing var rgb = ImageCodecBridge.CreateTestPattern(\"Shapes\", 256, 192);\nusing var gray = new ImageBuffer<byte>(256, 192, 1);\nusing var edges = new ImageBuffer<byte>(256, 192, 1);\nColorConverter.Rgb24ToGray8(rgb.View, gray.View);\nEdgeDetectors.Sobel(gray.View, edges.View);\nConsole.WriteLine($\"Edge map computed cleanly: {edges.Width}x{edges.Height}\");",
+      "Source": "using Glacier.Vision.Color;\nusing Glacier.Vision.Core;\nusing Glacier.Vision.Edges;\nusing Glacier.Vision.Io;\n\nusing var rgb = ProceduralPatterns.CreateSyntheticScene(256, 192);\nusing var gray = ImageBuffer.CreateGray8(256, 192);\nusing var edges = ImageBuffer.CreateGray8(256, 192);\nColorConverter.Rgb24ToGray8(rgb.AsReadOnlyView(), gray.AsView());\nEdgeDetectors.Sobel(gray.AsReadOnlyView(), edges.AsView());\nbyte[] webp = ImageCodecBridge.EncodeWebP(edges.AsReadOnlyView());\nConsole.WriteLine($\"Edge map computed cleanly: {edges.Width}x{edges.Height}, WebP={webp.Length} B\");\nDisplay(webp, title: \"Sobel Edges (WebP)\");",
       "Metadata": {}
     }
   ]

@@ -3,7 +3,7 @@
 # Module 3: Automated Chrome, Mojibake & Accessibility Audits
 
 - **Estimated Time:** 60 minutes
-- **Packages & Repositories:** [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio), [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook), [`Glacier.Desktop`](https://github.com/ian-cowley/Glacier.Desktop), [`SpanCoder`](https://github.com/ian-cowley/SpanCoder)
+- **Packages & Repositories:** [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio), [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook) (`v2.0.0`), [`Glacier.Desktop`](https://github.com/ian-cowley/Glacier.Desktop) (`v2.0.0`), [`SpanCoder`](https://github.com/ian-cowley/SpanCoder)
 - **Companion Lab & Reference:** [Lab 07: Retained UI Trees & 6-Pillar Quality Gates](../labs/07_ui_quality_gates_lab.glnb) · [Standards & Testing Playbook](../../STANDARDS_AND_TESTING.md)
 
 ---

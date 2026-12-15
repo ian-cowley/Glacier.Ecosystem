@@ -3,7 +3,7 @@
 # Module 1: Matte Obsidian Brand System, `GlacierBrandMark` & Help-First UX
 
 - **Estimated Time:** 60 minutes
-- **Packages & Repositories:** [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio), [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook), [`Glacier.Desktop`](https://github.com/ian-cowley/Glacier.Desktop)
+- **Packages & Repositories:** [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio), [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook) (`v2.0.0`), [`Glacier.Desktop`](https://github.com/ian-cowley/Glacier.Desktop) (`v2.0.0`)
 - **Companion Lab & Reference:** [Lab 07: Retained UI Trees & 6-Pillar Quality Gates](../labs/07_ui_quality_gates_lab.glnb) · [Standards & Testing Playbook](../../STANDARDS_AND_TESTING.md)
 
 ---
@@ -95,7 +95,8 @@ public static IReadOnlyDictionary<string, string> GetCssVariables(string? rawId,
 
 Every Glacier app pairs that clean visual header with built-in offline help and predictable keyboard dismissal:
 
-- **`Glacier.Notebook`:** Empty notebooks display `[data-testid='onboarding-empty-state']` with one-click buttons for adding C# cells, loading the quickstart, or opening `[data-testid='help-drawer']` (`?` / `F1`, `role="dialog"`, `aria-modal="true"`).
+- **`Glacier.Notebook` (`v2.0.0`):** Empty notebooks display `[data-testid='onboarding-empty-state']` with one-click buttons for adding C# cells, loading the quickstart, or opening `[data-testid='help-drawer']` (`?` / `F1`, `role="dialog"`, `aria-modal="true"`), while the toolbar exposes Reactive DAG vs. `Linear` mode (`toolbar-exec-mode`), Roslyn IntelliSense (`Ctrl+Space` / `Ctrl+I`), and two-way widgets (`Slider`, `Dropdown`, `Toggle`, `TextInput`).
+- **`Glacier.Desktop` (`v2.0.0`):** Ships `DisplayScaleInfo`, `IDpiAwareWindow`, `PerMonitorV2` DPI scaling, `OpenTypeShaper` text shaping with `Imm32` IME composition, and an interactive widget kit (`TextBox`, `ScrollView`, `ComboBox`, `TreeView`, `SplitView`, `TabControl`, `Slider`, `CheckBox`, `DialogOverlay`).
 - **`Glacier.Studio`:** Pressing `Ctrl+K` opens `CommandPaletteModal`, `Ctrl+,` opens Settings, and pressing `Escape` dismisses active modals cleanly.
 
 Run the theme and UI component tests locally in `Glacier.Studio`:

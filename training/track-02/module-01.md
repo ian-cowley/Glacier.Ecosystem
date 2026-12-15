@@ -1,7 +1,7 @@
 # Track 2 · Module 1: Structural Markdown Chunking & HNSW Vector Search
 
 **Track:** [Track 2: Enterprise AI, GraphRAG & Agents](../track_02_enterprise_ai_rag.md) · **Module:** 1 of 4 · **Estimated Time:** 75 minutes  
-**Packages:** [`Glacier.DocTree`](https://github.com/ian-cowley/Glacier.DocTree), [`Glacier.Vector`](https://github.com/ian-cowley/Glacier.Vector)  
+**Packages:** [`Glacier.DocTree`](https://github.com/ian-cowley/Glacier.DocTree), [`Glacier.Vector`](https://github.com/ian-cowley/Glacier.Vector) (`v2.0.0`)  
 **Companion Lab & Sample:** [Lab 05: GraphRAG, Bundle & MemEx](../labs/05_graphrag_and_memex_lab.glnb) · `Glacier.Vector/samples/Glacier.Vector.Demo`
 
 ---
@@ -10,7 +10,7 @@
 
 Naive fixed-character text splitters cut Markdown headings away from their paragraphs, slice C# or SQL code fences in half, and strip out section context. Once broken chunks are shipped over JSON/HTTP to a separate vector database process, every query pays serialization overhead, network latency, and managed heap churn.
 
-`Glacier.DocTree` and `Glacier.Vector` fix both layers in-process. `MarkdownTreeParser` builds a heading-aware syntax tree (`DocNode`) that keeps descendant subsections and code blocks intact with breadcrumb provenance, while `HnswVectorIndex` queries packed SIMD vector chunks directly in `.NET 10` with zero per-query heap allocations.
+`Glacier.DocTree` and `Glacier.Vector 2.0.0` fix both layers in-process. `MarkdownTreeParser` builds a heading-aware syntax tree (`DocNode`) that keeps descendant subsections and code blocks intact with breadcrumb provenance, while `HnswVectorIndex`, `VamanaVectorIndex` (DiskANN), `Int4QuantizedIndex` (8x compression), `CsvSvdMipsIndex`, and heterogeneous GPU chunk scans (`Glacier.Gpu 2.0.0` CUDA, AMD ROCm/HIP COv5, Vulkan 1.3, `DualGpu`) query packed SIMD vector chunks directly in `.NET 10` with zero per-query heap allocations.
 
 ---
 
@@ -33,12 +33,12 @@ flowchart LR
     Ast --> Bread["TreeSearch.GetLlmContextBundle\n(LOCATION Breadcrumb + Subtree)"]
     Bread --> Emb["Embedding Span<float>"]
     Emb --> Store["IVectorStorage\n(InMemory / MMF / Paged)"]
-    Store --> Hnsw["HnswVectorIndex\n(AVX-512 / AVX2 + ThreadStatic Heaps)"]
-    Hnsw --> Hits["Span<SearchResult> (0 B/query)"]
+    Store --> Hnsw["Hnsw / Vamana / Int4 / CsvSvd\n(AVX-512, CUDA, HIP COv5, Vulkan)"]
+    Hnsw --> Hits["Span<SearchResult> (0 B/query)\n+ SearchFiltered & Compact()"]
 ```
 
 - **`DocNode` Hierarchy (`Glacier.DocTree`):** Every heading (`Header1`..`Header6`) owns its paragraphs, lists, and code blocks as children, allowing iterative `TreeSearch` walks without call-stack recursion.
-- **`IVectorStorage` + `HnswVectorIndex` (`Glacier.Vector`):** Storage is decoupled from indexing. `InMemoryVectorStorage` stores fixed-size `float[]` chunks (no LOH array copies on resize), `MmfVectorStorage` maps larger-than-RAM `.bin` files, and `HnswVectorIndex.Search(ReadOnlySpan<float>, Span<SearchResult>, int)` writes top-K matches into a caller's stack buffer using `[ThreadStatic]` scratch heaps (`14.1 us/query`, `0 B/query` measured on `2k x 128D` vectors).
+- **`IVectorStorage` + `Glacier.Vector 2.0.0` Indexes:** Storage is decoupled from indexing. `InMemoryVectorStorage` stores fixed-size `float[]` chunks, `MmfVectorStorage` maps larger-than-RAM `.bin` files, `HnswVectorIndex.Search` writes top-K matches into a caller's stack buffer (`14.1 us/query`, `0 B/query` on `2k x 128D`), `VamanaVectorIndex` adds DiskANN-style bounded-degree graphs (`40.2 us/q`, `24,860 QPS`, `99.5%` Recall@10, `0 B` Span queries), `Int4QuantizedIndex` delivers 8x compression (`25.2 us/q` `HadamardRotated`, `39,717 QPS`), `SearchFiltered` adapts between bitmask scans (`5.7 us/q` at `2%` selectivity) and inline pre-filtering, `Delete` + `Compact()` reclaims tombstones online (`302.4 ms`), and cached chunk scans (`100k x 1536D`) dispatch across CUDA (`3.06 ms`), Vulkan (`2.80 ms`), and AMD ROCm/HIP (`7.77 ms` on `gfx1150` COv5).
 
 ---
 

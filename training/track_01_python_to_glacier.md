@@ -16,23 +16,23 @@ Python data pipelines stitch together Pandas, DuckDB, SciPy, BeautifulSoup, Open
 
 | Module | Topic & Core Packages | Runnable Lab & Sample | Estimated Time |
 | :--- | :--- | :--- | :---: |
-| **[Module 1: DataFrames & Embedded SQL](track-01/module-01.md)** | `Glacier.Polaris`, `Glacier.Sql`, `Glacier.Formats` | [`01_polaris_and_sql_lab.glnb`](labs/01_polaris_and_sql_lab.glnb), `Glacier.Sql.Demo`, `Glacier.Formats.Demo` | 60–90 min |
+| **[Module 1: DataFrames & Embedded SQL](track-01/module-01.md)** | `Glacier.Polaris`, `Glacier.Sql` (`2.0.0`), `Glacier.Formats` (`2.0.0`) | [`01_polaris_and_sql_lab.glnb`](labs/01_polaris_and_sql_lab.glnb), `Glacier.Sql.Demo`, `Glacier.Formats.Demo` | 60–90 min |
 | **[Module 2: Signal Processing, FFT & Statistics](track-01/module-02.md)** | `Glacier.Sci` (`Signal`, `Stats`) | [`02_sci_fft_and_stats_lab.glnb`](labs/02_sci_fft_and_stats_lab.glnb), `Glacier.Sci.Demo` | 60–90 min |
-| **[Module 3: Zero-Alloc HTML Scraping & Classical Vision](track-01/module-03.md)** | `Glacier.Scrape`, `Glacier.Vision` | [`03_vision_and_scrape_lab.glnb`](labs/03_vision_and_scrape_lab.glnb) | 60–90 min |
-| **[Module 4: Time-Series, Tabular ML & Interactive Notebooks](track-01/module-04.md)** | `Glacier.Chrono`, `Glacier.ML`, `Glacier.Plot`, `Glacier.Notebook` | [`04_full_stack_python_migration.ipynb`](labs/04_full_stack_python_migration.ipynb), [`09_ml_and_chrono_lab.glnb`](labs/09_ml_and_chrono_lab.glnb), `Glacier.Chrono.Demo`, `Glacier.ML.Demo` | 90 min |
+| **[Module 3: Zero-Alloc HTML Scraping & Classical/GPU Vision](track-01/module-03.md)** | `Glacier.Scrape` (`2.0.0`), `Glacier.Vision` (`2.0.0`) | [`03_vision_and_scrape_lab.glnb`](labs/03_vision_and_scrape_lab.glnb) | 60–90 min |
+| **[Module 4: Time-Series, Tabular ML & Interactive Notebooks](track-01/module-04.md)** | `Glacier.Chrono`, `Glacier.ML` (`2.0.0`), `Glacier.Plot` (`2.0.0`), `Glacier.Notebook` (`2.0.0`) | [`04_full_stack_python_migration.ipynb`](labs/04_full_stack_python_migration.ipynb), [`09_ml_and_chrono_lab.glnb`](labs/09_ml_and_chrono_lab.glnb), `Glacier.Chrono.Demo`, `Glacier.ML.Demo` | 90 min |
 
 ## Python Stack Translation at a Glance
 
 | Python Library | Glacier C# Equivalent | Shared Memory / Performance Edge |
 | :--- | :--- | :--- |
 | **Pandas / Polars** | [`Glacier.Polaris`](https://github.com/ian-cowley/Glacier.Polaris) | 64B-aligned unmanaged columns (`NativeMemoryOwner<T>`), `QueryOptimizer` pushdown |
-| **DuckDB / SQLite** | [`Glacier.Sql`](https://github.com/ian-cowley/Glacier.Sql) | T-SQL compiled into vectorized `LazyFrame` plans with CRC32 `glacier.wal` |
-| **PyArrow / Parquet** | [`Glacier.Formats`](https://github.com/ian-cowley/Glacier.Formats) | Zero-dependency Parquet v1 (`SnappyCodec`), Compact IPC v1, `FastLanesBitUnpacker` |
+| **DuckDB / SQLite** | [`Glacier.Sql`](https://github.com/ian-cowley/Glacier.Sql) (`v2.0.0`) | T-SQL CTEs, window functions, set ops, range joins, and direct file queries over `LazyFrame` + `glacier.wal` |
+| **PyArrow / Parquet** | [`Glacier.Formats`](https://github.com/ian-cowley/Glacier.Formats) (`v2.0.0`) | Zero-reflection Parquet v1 & v2 (`Zstd`, `DATA_PAGE_V2`, Bloom filters), standard `ARROW1` IPC, 64-bit `FastLanesBitUnpacker` |
 | **SciPy / NumPy Stats** | [`Glacier.Sci`](https://github.com/ian-cowley/Glacier.Sci) | `0 B` steady-state FFT, `FiltFilt`, `DescriptiveStats`, and `WelchTTest` over `Span<double>` |
-| **BeautifulSoup / Scrapy** | [`Glacier.Scrape`](https://github.com/ian-cowley/Glacier.Scrape) | `SearchValues<T>` HTML5 tokenizer (`0 B` steady-state) + flat SoA arena DOM |
-| **OpenCV (`cv2`)** | [`Glacier.Vision`](https://github.com/ian-cowley/Glacier.Vision) | `ArrayPool<T>` `ImageBuffer<T>` + `ref struct` pixel views on `Vector512`/`Vector256` |
-| **Scikit-Learn / XGBoost** | [`Glacier.ML`](https://github.com/ian-cowley/Glacier.ML) | Zero-copy `FeatureMatrix` over `Polaris` + `0.0 B/op` flat-node GBDT inference |
-| **Matplotlib / Jupyter** | [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot) + [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook) | `10M -> 1,920 px` LTTB SIMD charting (`~2.5 ms`) inside `.glnb`/`.ipynb` cells |
+| **BeautifulSoup / Scrapy** | [`Glacier.Scrape`](https://github.com/ian-cowley/Glacier.Scrape) (`v2.0.0`) | `SearchValues<T>` HTML5 tokenizer (`0 B` steady-state), readability `ContentExtractor`, RAG Markdown, `SitemapParser`, `CdpPageRenderer` |
+| **OpenCV (`cv2`)** | [`Glacier.Vision`](https://github.com/ian-cowley/Glacier.Vision) (`v2.0.0`) | `ImageBuffer<T>` (`0 B` SIMD), `Glacier.Vision.Gpu` (CUDA/HIP/Vulkan/D3D12), `Glacier.Vision.Neural` (`Onnx 2.0`), 3D PnP/SGBM |
+| **Scikit-Learn / XGBoost / SHAP** | [`Glacier.ML`](https://github.com/ian-cowley/Glacier.ML) (`v2.0.0`) | Zero-copy `FeatureMatrix` over `Polaris`, GOSS/EFB GBDT, `0.0 B/op` `LinearTreeSHAP`, CUDA/ROCm HIP kernels |
+| **Matplotlib / Jupyter** | [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot) (`v2.0.0`) + [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook) (`v2.0.0`) | `10M -> 1,920 px` LTTB (`2.461 ms`), `OhlcPlot`/`Surface3DPlot`, Reactive DAG, Roslyn IntelliSense, two-way widgets |
 
 ## Pipeline Architecture Across Track 1
 
@@ -48,11 +48,11 @@ Python data pipelines stitch together Pandas, DuckDB, SciPy, BeautifulSoup, Open
   'fontFamily': 'Inter, Segoe UI, sans-serif'
 }}}%%
 flowchart LR
-    Ingest["Glacier.Scrape / Glacier.Chrono\n(HTML5 DOM & Lock-Free Telemetry)"] --> Tabular["Glacier.Polaris / Glacier.Sql\n(64B Aligned Columns & T-SQL)"]
-    Tabular --> Formats["Glacier.Formats\n(Parquet v1 & Compact IPC v1)"]
-    Tabular --> Compute["Glacier.Sci / Glacier.ML\n(0 B FFT, Stats & GBDT / KMeans)"]
-    Vision["Glacier.Vision\n(SIMD ImageBuffer Filters & Edges)"] --> Compute
-    Compute --> Output["Glacier.Plot / Glacier.Notebook\n(SVG/PNG Charts & .glnb/.ipynb)"]
+    Ingest["Glacier.Scrape 2.0 / Glacier.Chrono\n(HTML5 DOM, Markdown & Telemetry)"] --> Tabular["Glacier.Polaris / Glacier.Sql 2.0\n(Columns, CTEs & Window Funcs)"]
+    Tabular --> Formats["Glacier.Formats 2.0\n(Parquet v2 & ARROW1 IPC)"]
+    Tabular --> Compute["Glacier.Sci / Glacier.ML 2.0\n(0 B FFT, Stats & GBDT / TreeSHAP)"]
+    Vision["Glacier.Vision 2.0\n(SIMD & GPU Filters, 3D, Neural)"] --> Compute
+    Compute --> Output["Glacier.Plot 2.0 / Glacier.Notebook 2.0\n(OHLC/3D Charts, Reactive DAG, Widgets)"]
 ```
 
 ## How to Work Through Each Module

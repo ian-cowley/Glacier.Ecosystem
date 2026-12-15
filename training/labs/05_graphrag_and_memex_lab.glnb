@@ -1,24 +1,26 @@
 {
   "Id": "lab05graphrag05",
-  "Title": "Lab 05: GraphRAG, Bundle & MemEx Episodic Memory",
-  "FormatVersion": "1.0",
+  "Title": "Lab 05: GraphRAG, Vamana/HNSW Vector 2.0 & MemEx",
+  "FormatVersion": "2.0",
+  "ExecutionMode": "ReactiveDag",
   "CreatedUtc": "2026-12-13T08:15:00Z",
-  "ModifiedUtc": "2026-12-13T11:35:00Z",
+  "ModifiedUtc": "2026-12-15T12:45:00Z",
   "Metadata": {
     "track": "Track 2 - Modules 1-3",
-    "author": "Glacier Software"
+    "author": "Glacier Software",
+    "ecosystem": "Glacier v2.0.0"
   },
   "Cells": [
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 05: In-Process GraphRAG & Episodic Agent Memory\n\nIn a Python RAG pipeline, document chunks, vector indexes, entity graphs, and prompt state live in separate services connected by HTTP and JSON. In this lab, you run every stage inside one `.NET 10` address space: structural Markdown parsing (`Glacier.DocTree`), dense retrieval (`Glacier.Vector`), Forward-Star entity traversal (`Glacier.Graph`), token-budgeted prompt assembly (`Glacier.Bundle`), and ACT-R episodic recall (`Glacier.MemEx`).\n\n## Step 1: Parse Specs, Traverse Entities, and Search Vectors\n\nNotice how `MarkdownTreeParser` keeps headings and fenced blocks intact instead of slicing arbitrary character windows, while `GraphStore` tracks weighted relationships in flat arrays.",
+      "Source": "# Lab 05: In-Process GraphRAG & Episodic Agent Memory\n\nIn a Python RAG pipeline, document chunks, vector indexes, entity graphs, and prompt state live in separate services connected by HTTP and JSON. In this lab, you run every stage inside one `.NET 10` address space: structural Markdown parsing (`Glacier.DocTree`), zero-alloc DiskANN-style `VamanaVectorIndex` retrieval (`Glacier.Vector 2.0.0`), Forward-Star entity traversal (`Glacier.Graph`), token-budgeted prompt assembly (`Glacier.Bundle`), and ACT-R episodic recall (`Glacier.MemEx`).\n\n## Step 1: Parse Specs, Traverse Entities, and Search `VamanaVectorIndex`\n\nNotice how `MarkdownTreeParser` keeps headings and fenced blocks intact instead of slicing arbitrary character windows, while `VamanaVectorIndex.Search(query, Span<SearchResult>)` resolves nearest neighbors with `0 B` query allocation.",
       "Metadata": {}
     },
     {
       "Id": "cell_cs_1",
       "Kind": "CSharp",
-      "Source": "using System;\nusing Glacier.DocTree.Core;\nusing Glacier.DocTree.Traversal;\nusing Glacier.Graph.Storage;\nusing Glacier.Graph.Traversal;\nusing Glacier.Vector.Index;\nusing Glacier.Vector.Storage;\n\nstring spec = \"\"\"\n# Inference Gateway\n\n## KV Cache Paging\nPagedAttention allocates fixed 16-token blocks instead of contiguous worst-case buffers.\n\n## Continuous Batching\nIncoming sequences join active decode steps at block boundaries.\n\"\"\";\n\nvar parser = new MarkdownTreeParser();\nDocNode root = parser.Parse(spec);\nvar treeSearch = new TreeSearch(root);\nstring docBundle = treeSearch.GetLlmContextBundle(\"KV Cache Paging\");\nConsole.WriteLine(docBundle);\n\nusing var store = new GraphStore(initialNodeCapacity: 64, initialEdgeCapacity: 128);\nstore.AddEdge(\"Serve\", \"Inference\", \"CALLS\", weight: 0.2f);\nstore.AddEdge(\"Inference\", \"PagedAttention\", \"USES\", weight: 0.3f);\nvar path = new GraphSearch(store).FindShortestPath(\"Serve\", \"PagedAttention\");\nConsole.WriteLine($\"Graph hops: {string.Join(\" -> \", path)}\");\n\nusing var vecStorage = new InMemoryVectorStorage(dimensions: 64);\nusing var vecIndex = new VectorIndex(vecStorage);\nfloat[] docVec = new float[64];\ndocVec[0] = 1.0f;\nvecIndex.Add(docVec, metadata: \"KV Cache Paging\");\nfloat[] queryVec = new float[64];\nqueryVec[0] = 1.0f;\nforeach (var hit in vecIndex.Search(queryVec, topK: 1))\n{\n    Console.WriteLine($\"Vector hit: ID={hit.Id}, Score={hit.Score:F4}, Metadata={hit.Metadata}\");\n}",
+      "Source": "using System;\nusing Glacier.DocTree.Core;\nusing Glacier.DocTree.Traversal;\nusing Glacier.Graph.Storage;\nusing Glacier.Graph.Traversal;\nusing Glacier.Vector.Core;\nusing Glacier.Vector.Index;\nusing Glacier.Vector.Storage;\n\nstring spec = \"\"\"\n# Inference Gateway\n\n## KV Cache Paging\nPagedAttention allocates fixed 16-token blocks instead of contiguous worst-case buffers.\n\n## Continuous Batching\nIncoming sequences join active decode steps at block boundaries.\n\"\"\";\n\nvar parser = new MarkdownTreeParser();\nDocNode root = parser.Parse(spec);\nvar treeSearch = new TreeSearch(root);\nstring docBundle = treeSearch.GetLlmContextBundle(\"KV Cache Paging\");\nConsole.WriteLine(docBundle);\n\nusing var store = new GraphStore(initialNodeCapacity: 64, initialEdgeCapacity: 128);\nstore.AddEdge(\"Serve\", \"Inference\", \"CALLS\", weight: 0.2f);\nstore.AddEdge(\"Inference\", \"PagedAttention\", \"USES\", weight: 0.3f);\nvar path = new GraphSearch(store).FindShortestPath(\"Serve\", \"PagedAttention\");\nConsole.WriteLine($\"Graph hops: {string.Join(\" -> \", path)}\");\n\nusing var vecStorage = new InMemoryVectorStorage(dimensions: 64);\nusing var vamana = new VamanaVectorIndex(vecStorage, maxDegree: 16, buildBeamWidth: 32);\nfloat[] docVec = new float[64];\ndocVec[0] = 1.0f;\nvamana.Add(0, docVec);\nfloat[] queryVec = new float[64];\nqueryVec[0] = 1.0f;\nSpan<SearchResult> hits = stackalloc SearchResult[1];\nint hitCount = vamana.Search(queryVec, hits, searchBeamWidth: 16);\nConsole.WriteLine($\"Vamana hit (count={hitCount}): ID={hits[0].Id}, Score={hits[0].Score:F4}\");",
       "Metadata": {}
     },
     {
@@ -48,13 +50,13 @@
     {
       "Id": "cell_md_4",
       "Kind": "Markdown",
-      "Source": "## Verify Your Output\n\nRun the final cell to check that breadcrumb grounding, 3-hop CSR traversal, strict token packing, and episodic recall all satisfy expected invariants.",
+      "Source": "## Verify Your Output\n\nRun the final cell to check that breadcrumb grounding, 3-hop CSR traversal, Vamana search, strict token packing, and episodic recall all satisfy expected invariants.",
       "Metadata": {}
     },
     {
       "Id": "cell_cs_4",
       "Kind": "CSharp",
-      "Source": "if (!docBundle.Contains(\"LOCATION: Document Root\", StringComparison.Ordinal))\n    throw new InvalidOperationException(\"DocTree bundle is missing breadcrumb location header.\");\nif (extendedPath.Count != 4 || extendedPath[^1] != \"BlockTable\")\n    throw new InvalidOperationException($\"Expected 4-node path to BlockTable, got {extendedPath.Count}.\");\nif (string.IsNullOrWhiteSpace(packedPrompt))\n    throw new InvalidOperationException(\"CompactingBundleBuilder produced empty output.\");\nif (!exerciseResult.FormattedContext.Contains(\"ContinuousBatching\", StringComparison.Ordinal))\n    throw new InvalidOperationException(\"MemEx recall did not return the new trace.\");\n\nConsole.WriteLine(\"Lab 05 Verification: PASS (DocTree + Vector + Graph + Bundle + MemEx)\");",
+      "Source": "if (!docBundle.Contains(\"LOCATION: Document Root\", StringComparison.Ordinal))\n    throw new InvalidOperationException(\"DocTree bundle is missing breadcrumb location header.\");\nif (hitCount != 1 || hits[0].Id != 0)\n    throw new InvalidOperationException(\"VamanaVectorIndex did not return vector 0.\");\nif (extendedPath.Count != 4 || extendedPath[^1] != \"BlockTable\")\n    throw new InvalidOperationException($\"Expected 4-node path to BlockTable, got {extendedPath.Count}.\");\nif (string.IsNullOrWhiteSpace(packedPrompt))\n    throw new InvalidOperationException(\"CompactingBundleBuilder produced empty output.\");\nif (!exerciseResult.FormattedContext.Contains(\"ContinuousBatching\", StringComparison.Ordinal))\n    throw new InvalidOperationException(\"MemEx recall did not return the new trace.\");\n\nConsole.WriteLine(\"Lab 05 Verification: PASS (DocTree + Vector 2.0 Vamana + Graph + Bundle + MemEx)\");",
       "Metadata": {}
     }
   ]

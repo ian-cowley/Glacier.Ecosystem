@@ -3,7 +3,7 @@
 # Module 2: In-Process Component & Headless Window Testing
 
 - **Estimated Time:** 60 minutes
-- **Packages & Repositories:** [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook), [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio), [`SpanCoder`](https://github.com/ian-cowley/SpanCoder), [`Glacier.Desktop`](https://github.com/ian-cowley/Glacier.Desktop)
+- **Packages & Repositories:** [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook) (`v2.0.0`), [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio), [`SpanCoder`](https://github.com/ian-cowley/SpanCoder), [`Glacier.Desktop`](https://github.com/ian-cowley/Glacier.Desktop) (`v2.0.0`), [`Glacier.Mobile`](https://github.com/ian-cowley/Glacier.Mobile) (`v2.0.0`)
 - **Companion Lab & Reference:** [Lab 07: Retained UI Trees & 6-Pillar Quality Gates](../labs/07_ui_quality_gates_lab.glnb) · [Standards & Testing Playbook](../../STANDARDS_AND_TESTING.md)
 
 ---
@@ -105,9 +105,9 @@ public void TestEditorSettingsCanvasBinding()
 
 Note that `SpanCoder.Tests` sets `DisableTestParallelization = true` in `TestAppBuilder.cs` because Avalonia's headless `Dispatcher.UIThread` and static `SettingsManager` state are shared per process.
 
-### Pattern 3: Retained `Glacier.Desktop` Layout Verification
+### Pattern 3: Retained `Glacier.Desktop 2.0.0` & `Glacier.Mobile 2.0.0` Verification
 
-`Glacier.Desktop` composes `DockPanel`, `StatusBar`, and `VirtualDataGrid` in code and steps frames into an offscreen `LinearFramebuffer`:
+`Glacier.Desktop 2.0.0` composes `DockPanel`, `FlexLayoutEngine`/`GridLayoutEngine` (`0 B` `LayoutCache`), `StatusBar`, `VirtualDataGrid` (with zero-copy index sort indirection and column resizing), and dual-path `IGpuSwapchain` (`D3D12Swapchain` DirectComposition dirty `Present1` at `0.162 ms/frame`, `VulkanSwapchain`, hardware-gated `MetalSwapchain`) alongside `HeadlessWindowRenderer` (`EnableTrimAnalyzer=true`, `EnableAotAnalyzer=true`, `0` IL warnings, `3.14 MB` `win-x64` Native AOT sample). Companion `Glacier.Mobile 2.0.0` verifies `VirtualList` (`0 B/frame`), `SemanticsTree` TalkBack/VoiceOver accessibility nodes, and `VulkanMobileSwapchain` (`0.036 ms/frame`) cleanly under CI:
 
 ```csharp
 // Excerpt from Glacier.Ecosystem/training/labs/07_ui_quality_gates_lab.glnb

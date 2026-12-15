@@ -41,7 +41,7 @@ flowchart LR
 
 | Module | Topic & Core Packages | Runnable Lab & Demos | Time |
 | :--- | :--- | :--- | :---: |
-| **[Module 1: Structural Chunking & HNSW Search](track-02/module-01.md)** | Parse heading trees (`Glacier.DocTree`), preserve code fences, and run zero-alloc `HnswVectorIndex` queries (`Glacier.Vector`) | [Lab 05](labs/05_graphrag_and_memex_lab.glnb) · `Glacier.Vector.Demo` | 75 min |
+| **[Module 1: Structural Chunking & Vector Search](track-02/module-01.md)** | Parse heading trees (`Glacier.DocTree`), run zero-alloc `HnswVectorIndex`, `VamanaVectorIndex`, `Int4QuantizedIndex`, and GPU scans (`Glacier.Vector 2.0`) | [Lab 05](labs/05_graphrag_and_memex_lab.glnb) · `Glacier.Vector.Demo` | 75 min |
 | **[Module 2: CSR Knowledge Graphs & Prompt Packing](track-02/module-02.md)** | Compile Forward-Star graphs to `.gcsr` (`Glacier.Graph`) and enforce hard token limits (`Glacier.Bundle`) | [Lab 05](labs/05_graphrag_and_memex_lab.glnb) · `Glacier.Graph.Demo` · `Glacier.Bundle.Demo` | 75 min |
 | **[Module 3: Episodic Memory & Conformal Routing](track-02/module-03.md)** | Score traces with ACT-R decay + PPR (`Glacier.MemEx`) and gate System-1 actions (`Glacier.Clavier`) | [Lab 05](labs/05_graphrag_and_memex_lab.glnb) · `Glacier.MemEx.Demo` · `Glacier.Clavier.Demo` | 75 min |
 | **[Module 4: PagedAttention Serving & MCP Agents](track-02/module-04.md)** | Serve endpoints (`Glacier.Serve`), run hybrid GraphRAG (`Glacier.Rag`), and connect MCP tools (`Glacier.Agent`) | [Lab 08](labs/08_inference_and_serve_lab.glnb) · `Glacier.Serve.Demo` · `Glacier.Rag.Demo` · `Glacier.Agent.Demo` | 75 min |
@@ -53,7 +53,7 @@ flowchart LR
 | Package | Primary Responsibility | Key Types Covered |
 | :--- | :--- | :--- |
 | **`Glacier.DocTree`** | Heading-aware Markdown AST & byte-patch lexing | `MarkdownTreeParser`, `TreeSearch`, `SimdDocTreePatchChunker` |
-| **`Glacier.Vector`** | Embedded SIMD & CUDA similarity indexing | `InMemoryVectorStorage`, `MmfVectorStorage`, `HnswVectorIndex` |
+| **`Glacier.Vector` (`v2.0.0`)** | Embedded SIMD & CUDA/ROCm HIP/Vulkan similarity indexing | `InMemoryVectorStorage`, `MmfVectorStorage`, `HnswVectorIndex`, `VamanaVectorIndex`, `Int4QuantizedIndex`, `SearchFiltered` |
 | **`Glacier.Graph`** | Mutable Forward-Star & static `.gcsr` graphs | `GraphStore`, `CsrGraphCompiler`, `CsrGraphStore`, `CsrGraphSearch` |
 | **`Glacier.Bundle`** | Token-budgeted multi-store prompt assembly | `BundleContext`, `TokenBudget`, `CompactingBundleBuilder` |
 | **`Glacier.MemEx`** | ACT-R episodic memory & KV-preserving Gateway | `MemExEngine`, `EpisodicTrace`, `StreamingToolCallSanitizer` |

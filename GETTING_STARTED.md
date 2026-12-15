@@ -30,9 +30,9 @@ Choose one entry point based on what you want to build today:
 
 | If You Want To... | Start With | Install / Launch Command |
 | :--- | :--- | :--- |
-| Filter, join, and aggregate tabular data or Parquet/CSV files | **[Glacier.Polaris](https://github.com/ian-cowley/Glacier.Polaris)** | `dotnet add package Glacier.Polaris` |
+| Filter, join, and aggregate tabular data or Parquet v2 / Arrow IPC files | **[Glacier.Polaris](https://github.com/ian-cowley/Glacier.Polaris)** + **[Glacier.Formats](https://github.com/ian-cowley/Glacier.Formats)** (`v2.0.0`) | `dotnet add package Glacier.Polaris` |
 | Run FFTs, Butterworth filters, statistics, or sparse solvers | **[Glacier.Sci](https://github.com/ian-cowley/Glacier.Sci)** | `dotnet add package Glacier.Sci` |
-| Explore C#, SQL, DataFrames, and inline plots interactively | **[Glacier.Notebook](https://github.com/ian-cowley/Glacier.Notebook)** | `git clone` + `dotnet run` (see Section 4) |
+| Explore C#, SQL 2.0 (CTEs/windows), reactive widgets, and plots | **[Glacier.Notebook](https://github.com/ian-cowley/Glacier.Notebook)** (`v2.0.0`) | `git clone` + `dotnet run` (see Section 4) |
 | Run local GGUF LLMs on CPU SIMD or CUDA/Vulkan/D3D12/HIP | **[Glacier.Inference](https://github.com/ian-cowley/Glacier.Inference)** | `dotnet add package Glacier.Inference` or `dotnet tool install --global Glacier.Inference.Cli` |
 
 ---
@@ -86,7 +86,7 @@ git clone https://github.com/ian-cowley/Glacier.Notebook.git
 dotnet run --project Glacier.Notebook/src/Glacier.Notebook.App/Glacier.Notebook.App.csproj -c Release
 ```
 
-Inside the app, click **Import `.ipynb` / `.glnb`** and open [`training/labs/01_polaris_and_sql_lab.glnb`](training/labs/01_polaris_and_sql_lab.glnb) to build a `DataFrame` in a C# cell and query it in the next SQL cell.
+Inside the app, click **Import `.ipynb` / `.glnb`** and open [`training/labs/01_polaris_and_sql_lab.glnb`](training/labs/01_polaris_and_sql_lab.glnb) to build a `DataFrame` in a C# cell and query it with CTEs and window functions in the next `Glacier.Sql 2.0` cell—with Roslyn IntelliSense, two-way widgets (`Slider`, `Dropdown`, `Toggle`, `TextInput`), and Reactive DAG execution keeping downstream cells synchronized.
 
 ---
 

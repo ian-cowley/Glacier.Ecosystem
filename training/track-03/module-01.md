@@ -2,7 +2,7 @@
 
 # Module 1: `Span<T>` Arenas, `ArrayPool<T>` & Steady-State `0 B` Hot Paths
 
-**Estimated Time:** 90 minutes | **Packages:** [`Glacier.Sci`](https://github.com/ian-cowley/Glacier.Sci), [`Glacier.Vision`](https://github.com/ian-cowley/Glacier.Vision) | **Demo:** `Glacier.Sci/samples/Glacier.Sci.Demo`
+**Estimated Time:** 90 minutes | **Packages:** [`Glacier.Sci`](https://github.com/ian-cowley/Glacier.Sci), [`Glacier.Vision`](https://github.com/ian-cowley/Glacier.Vision) (`v2.0.0`, `VisionArena`, `PinnedImageBuffer<T>`) | **Demo:** `Glacier.Sci/samples/Glacier.Sci.Demo`
 
 ---
 

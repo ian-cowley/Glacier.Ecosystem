@@ -1,8 +1,8 @@
 [Training Hub](../README.md) / [Track 3: Zero-Alloc & GPU Systems](../track_03_zero_alloc_gpu.md) / **Module 4**
 
-# Module 4: PagedAttention Serving, Bare-Metal GPU & Distributed Clusters
+# Module 4: PagedAttention Serving, Unified GPU Fabric & Distributed Clusters
 
-**Estimated Time:** 90 minutes | **Packages:** [`Glacier.Gpu`](https://github.com/ian-cowley/Glacier.Gpu), [`Glacier.Compute`](https://github.com/ian-cowley/Glacier.Compute), [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference), [`Glacier.Cluster`](https://github.com/ian-cowley/Glacier.Cluster) | **Lab:** [`08_inference_and_serve_lab.glnb`](../labs/08_inference_and_serve_lab.glnb)
+**Estimated Time:** 90 minutes | **Packages:** [`Glacier.Gpu`](https://github.com/ian-cowley/Glacier.Gpu) (`v2.0.0`), [`Glacier.Compute`](https://github.com/ian-cowley/Glacier.Compute), [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference), [`Glacier.Cluster`](https://github.com/ian-cowley/Glacier.Cluster) | **Lab:** [`08_inference_and_serve_lab.glnb`](../labs/08_inference_and_serve_lab.glnb)
 
 ---
 
@@ -28,7 +28,7 @@ Glacier combines bare-metal driver bindings (`Glacier.Gpu`), in-memory SSA shade
   'fontFamily': 'Inter, Segoe UI, sans-serif'
 }}}%%
 flowchart LR
-    Compute["Glacier.Compute\nGraphCompiler + StaticMemoryPlanner"] -->|"PTX / SPIR-V / MSL / HIP\n+ ArenaLease"| Gpu["Glacier.Gpu\nCUDA / D3D12 / Vulkan / HIP"]
+    Compute["Glacier.Compute\nGraphCompiler + StaticMemoryPlanner"] -->|"PTX / SPIR-V / MSL / HIP\n+ ArenaLease"| Gpu["Glacier.Gpu 2.0.0\nGpuBuffer<T> + DeviceSync + HsacoBundle"]
     Gpu -->|"Stage 0 (Layers 0..26, 27L)\nRTX 4060 8 GB"| Inf["Glacier.Inference\n2.82 GB Free VRAM Headroom"]
     Inf -->|"64B Header + 5,124B INT8\n(Dim 5120 over LAN)"| Cluster["Glacier.Cluster\nSystem.IO.Pipelines + PQC"]
     Cluster -->|"Stage 1 (Layers 27..47, 21L)\nRTX 3060 12 GB"| Worker["Glacier.Cluster + Inference\nLogits + Argmax Sampler"]
@@ -46,7 +46,9 @@ flowchart LR
 
 ### 1. Probing Hardware & Compiling Shaders Without External SDKs
 
-`Glacier.Gpu` loads `nvcuda.dll` / `libcuda.so.1`, `d3d12.dll`, `vulkan-1.dll` / `libvulkan.so.1`, or `amdhip64*.dll` directly via `LibraryImport` and `delegate* unmanaged` pointers. Meanwhile `Glacier.Compute` lowers SSA graphs into PTX 8.0, SPIR-V 1.6, Metal 3.1 MSL, and Wave32/Wave64 AMD HIP C++ in memory and packs non-aliasing offsets via `StaticMemoryPlanner`:
+`Glacier.Gpu 2.0.0` loads `nvcuda.dll` / `libcuda.so.1`, `d3d12.dll`, `vulkan-1.dll` / `libvulkan.so.1`, or `amdhip64*.dll` directly via `[LibraryImport]` and `delegate* unmanaged` pointers, providing unified `GpuBuffer<T>` (`GpuBackendKind`: `Cuda`, `Hip`, `Vulkan`, `D3D12`, `Metal`, `HostMapped`), `DeviceSync`, `PinnedHostBuffer<T>`, `GpuBufferPool<T>`, `HsacoBundle` multi-arch Code Object V5 parsing/validation (`gfx1100`/`gfx1150`/`gfx1200`/`gfx90a`/`gfx942`), `D3D12TransferContext`, and `HOST_CACHED` Vulkan staging (`668x` faster `16 MB` downloads on RTX 4060, `105x` on Radeon 890M). In Release `Benchmark 8` (`16 MB` transfers), `GpuBuffer<float>` delivers `248.77 GB/s` CUDA DtoD, `39.06 / 14.61 GB/s` Vulkan HtoD/DtoH, `14.98 / 16.73 GB/s` AMD HIP, and `6.34 / 5.77 GB/s` D3D12, while `CudaGraphExecutor` replays 16 kernels in `31.62 us` (`5.51x`) and `PersistentRingBuffer` enqueues tasks in `1.118 us` (`9.4x` vs `cuLaunchKernel`).
+
+Meanwhile `Glacier.Compute` lowers SSA graphs into PTX 8.0, SPIR-V 1.6, Metal 3.1 MSL, and Wave32/Wave64 AMD HIP C++ in memory and packs non-aliasing offsets via `StaticMemoryPlanner`:
 
 ```csharp
 var builder = new IrGraphBuilder("transformer_mlp");

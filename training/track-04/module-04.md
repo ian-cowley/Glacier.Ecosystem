@@ -3,7 +3,7 @@
 # Module 4: Live Playwright CDP E2E, Span Cryptography & PQC Readiness
 
 - **Estimated Time:** 60 minutes
-- **Packages & Repositories:** [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio), [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook), [`Glacier.Codec`](https://github.com/ian-cowley/Glacier.Codec), [`Glacier.Shield`](https://github.com/ian-cowley/Glacier.Shield)
+- **Packages & Repositories:** [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio), [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook) (`v2.0.0`), [`Glacier.Codec`](https://github.com/ian-cowley/Glacier.Codec), [`Glacier.Shield`](https://github.com/ian-cowley/Glacier.Shield)
 - **Companion Lab & Reference:** [Lab 10: Glacier.Codec Crypto & Glacier.Shield PQC Audit](../labs/10_codec_and_shield_lab.glnb) · [Use Case 06: Secure Edge & Remote](../../use-cases/06_secure_edge_and_remote.md)
 
 ---

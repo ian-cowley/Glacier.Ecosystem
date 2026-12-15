@@ -1,7 +1,7 @@
 # Module 4: Time-Series, Tabular ML & Interactive Notebooks
 
 **Track:** [Track 1: Python to Glacier](../track_01_python_to_glacier.md) · **Module:** 4 of 4 · **Estimated Time:** 90 minutes  
-**Packages:** [`Glacier.Chrono`](https://github.com/ian-cowley/Glacier.Chrono), [`Glacier.ML`](https://github.com/ian-cowley/Glacier.ML), [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot), [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook)  
+**Packages:** [`Glacier.Chrono`](https://github.com/ian-cowley/Glacier.Chrono), [`Glacier.ML`](https://github.com/ian-cowley/Glacier.ML) (`v2.0.0`), [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot) (`v2.0.0`), [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook) (`v2.0.0`)  
 **Companion Labs & Demos:** [`labs/04_full_stack_python_migration.ipynb`](../labs/04_full_stack_python_migration.ipynb) · [`labs/09_ml_and_chrono_lab.glnb`](../labs/09_ml_and_chrono_lab.glnb) · `Glacier.Chrono.Demo` · `Glacier.ML.Demo`
 
 ---
@@ -10,7 +10,7 @@
 
 In Python, recording high-rate telemetry, training gradient-boosted trees or K-Means, plotting millions of points, and exploring results in Jupyter notebooks requires at least four runtimes: a time-series store, Scikit-Learn or XGBoost, Matplotlib, and an IPython kernel communicating over ZeroMQ. Crossing those process and memory boundaries adds serialization tax and prevents sub-microsecond inference.
 
-`Glacier.Chrono`, `Glacier.ML`, `Glacier.Plot`, and `Glacier.Notebook` run together inside a single `.NET 10` address space. Lock-free `HotRingBuffer<T>` structs ingest telemetry at millions of rows per second, `Glacier.ML` trains directly over `Glacier.Polaris` float columns and emits `0.0 B/op` single-row predictions, `Glacier.Plot` downsamples 10M-point curves in ~2.5 ms via SIMD LTTB, and `Glacier.Notebook` runs Roslyn C# + SQL + SVG plots side by side in `.glnb` and Jupyter `.ipynb` v4.5 files.
+`Glacier.Chrono`, `Glacier.ML 2.0.0`, `Glacier.Plot 2.0.0`, and `Glacier.Notebook 2.0.0` run together inside a single `.NET 10` address space. Lock-free `HotRingBuffer<T>` structs ingest telemetry at millions of rows per second, `Glacier.ML 2.0.0` trains histogram GBDT (with GOSS, EFB, Fisher categorical splits, symmetric trees, CUDA/ROCm HIP kernels) directly over `Glacier.Polaris` float columns and computes `0.0 B/op` single-row predictions and `LinearTreeSHAP` attributions, `Glacier.Plot 2.0.0` downsamples 10M-point curves in `2.461 ms` via SIMD LTTB (plus `OhlcPlot`, `ContourPlot`, `Surface3DPlot`, and CUDA/ROCm HIP/Vulkan kernels), and `Glacier.Notebook 2.0.0` runs Roslyn C# + `Glacier.Sql 2.0` + SVG/PNG/JPEG/WebP plots in a Reactive DAG with Roslyn IntelliSense and two-way UI widgets.
 
 ---
 
@@ -33,9 +33,9 @@ flowchart LR
     Ingest["HotRingBuffer<T>\n(128B Padded Cursors)"] --> Compact["[ChronoTable] Compactor\n(.glacier v3 + Zone Maps)"]
     Compact --> Polaris["Glacier.Polaris\n(Float32Series Columns)"]
     Polaris -->|Zero-Copy Wrap| FM["FeatureMatrix\n(Pinned / Columnar)"]
-    FM --> ML["FastGradientBoostedClassifier / KMeans\n(AVX-512 & CUDA)"]
-    Polaris --> Plot["Glacier.Plot Figure\n(LTTB SIMD -> SVG/PNG)"]
-    Plot --> NB["Glacier.Notebook\n(Roslyn C# + SQL + .ipynb v4.5)"]
+    FM --> ML["FastGradientBoostedClassifier / TreeSHAP\n(AVX-512, CUDA & ROCm/HIP COv5)"]
+    Polaris --> Plot["Glacier.Plot 2.0 Figure\n(LTTB/GPU, OHLC, 3D -> SVG/PNG/WebP)"]
+    Plot --> NB["Glacier.Notebook 2.0\n(Reactive DAG, IntelliSense, Widgets)"]
 ```
 
 ---
@@ -100,10 +100,11 @@ gbdt = GradientBoostingClassifier(n_estimators=40, max_depth=3).fit(X_scaled, y)
 kmeans = KMeans(n_clusters=2).fit(df[["x", "y"]].to_numpy())
 ```
 
-In `Glacier.ML`, `StandardScaler` + `FastGradientBoostedClassifier` run directly on a pinned `FeatureMatrix` (`0.0935 us` and `0.0 B/op` per single-row `PredictRawMargin` call), while `PolarisExtensions` (`FitKMeans`, `FitRandomForest`, `FitPCA`) wrap non-null `Float32Series` columns in `Glacier.Polaris` zero-copy:
+In `Glacier.ML 2.0.0`, `StandardScaler` + `FastGradientBoostedClassifier` run directly on a pinned `FeatureMatrix` (`0.2069 us` and `0.0 B/op` per single-row `PredictRawMargin` call; `515.16 ms` on RTX 4060 for `150k x 16` 30-tree GBDT), `TreeShapExplainer.ExplainRow` computes exact `LinearTreeSHAP` attributions in `60.094 us/row` (`0.0 B/op`, or `17.53 ms` `5.22x` GPU batch on RTX 4060 for 20k rows), and `PolarisExtensions` (`FitKMeans`, `FitRandomForest`, `FitPCA`) wrap non-null `Float32Series` columns in `Glacier.Polaris` zero-copy:
 
 ```csharp
 using Glacier.ML.Core;
+using Glacier.ML.Explainability;
 using Glacier.ML.Interop;
 using Glacier.ML.Preprocessing;
 using Glacier.ML.Trees;
@@ -123,8 +124,12 @@ for (int r = 0; r < 512; r++)
 }
 
 using var scaled = new StandardScaler().FitTransform(features);
-var gbdt = new FastGradientBoostedClassifier(numTrees: 24, maxDepth: 3, learningRate: 0.1f);
+var gbdt = new FastGradientBoostedClassifier(nEstimators: 24, maxDepth: 3, learningRate: 0.1);
 gbdt.Fit(scaled, labels);
+
+var shap = new TreeShapExplainer(gbdt);
+double[] rowShap = new double[2];
+shap.ExplainRow(scaled.GetRowSpan(0), rowShap); // 0.0 B/op
 
 using var df = new DataFrame(new ISeries[]
 {
@@ -140,9 +145,9 @@ Run the bundled `Glacier.ML` demo:
 dotnet run --project Glacier.ML/samples/Glacier.ML.Demo/Glacier.ML.Demo.csproj -c Release
 ```
 
-### Step C: Plotting & Jupyter-Compatible Notebooks (`Glacier.Plot` + `Glacier.Notebook`)
+### Step C: Plotting & Reactive Notebooks (`Glacier.Plot 2.0.0` + `Glacier.Notebook 2.0.0`)
 
-`Glacier.Plot` reads contiguous float arrays or `Glacier.Polaris` columns directly via `Figure.PlotSignal` or `Figure.PlotLine`, downsampling large series with `LttbKernels` (`2.558 ms` for `10M -> 1,920 px`) and exporting crisp vector SVGs or PNGs:
+`Glacier.Plot 2.0.0` reads contiguous float arrays or `Glacier.Polaris` columns directly via `Figure.PlotSignal`, `Figure.PlotLine`, `OhlcPlot`, `CandlestickPlot`, `ContourPlot`, and `Surface3DPlot`, downsampling large series with `LttbKernels` (`2.461 ms` for `10M -> 1,920 px`), `MinMaxKernels` (`1.685 ms`), or `GpuPlotAccelerator` (CUDA, AMD ROCm/HIP, Vulkan), and updating streaming traces in-place (`SignalPlot.UpdateData` at `0.007 ms/op`, `0 B` alloc):
 
 ```csharp
 using Glacier.Plot.Core;
@@ -153,24 +158,25 @@ fig.XAxis.Label = "Sample";
 fig.YAxis.Label = "CpuTemp (C)";
 fig.PlotSignal(temps, xStart: 0f, xStep: 1f, label: "Temp", color: Colors.Cyan);
 fig.SaveSvg("trace.svg", width: 760, height: 380);
+fig.SaveWebp("trace.webp", width: 760, height: 380);
 ```
 
-Open `Glacier.Notebook` and import [`labs/04_full_stack_python_migration.ipynb`](../labs/04_full_stack_python_migration.ipynb) or [`labs/09_ml_and_chrono_lab.glnb`](../labs/09_ml_and_chrono_lab.glnb):
+Open `Glacier.Notebook 2.0.0` and import [`labs/04_full_stack_python_migration.ipynb`](../labs/04_full_stack_python_migration.ipynb) or [`labs/09_ml_and_chrono_lab.glnb`](../labs/09_ml_and_chrono_lab.glnb):
 
 ```powershell
 dotnet run --project Glacier.Notebook/src/Glacier.Notebook.App/Glacier.Notebook.App.csproj -c Release
 ```
 
-Inside `Glacier.Notebook`, calling `Display(fig)` renders `Figure` charts inline as vector SVG (`0.235 ms` in `Glacier.Notebook.Benchmarks`), and `File -> Export` saves round-trippable `.glnb` or Jupyter `.ipynb` v4.5 notebooks.
+Inside `Glacier.Notebook 2.0.0`, `CellDependencyAnalyzer` (`0.163 ms`) automatically cascades edits across downstream C#, `Glacier.Sql 2.0`, and `Plot` cells in a topological DAG (with opt-in `Linear` mode), `RoslynLanguageService` provides completions (`Ctrl+Space`) and Hover QuickInfo (`Ctrl+I`), two-way widgets (`Slider`, `Dropdown`, `Toggle`, `TextInput`) bind directly to `@sql` parameters, calling `Display(fig)` renders `Figure` charts inline as vector SVG (`0.205 ms` in `Glacier.Notebook.Benchmarks`) or lossless WebP/JPEG/PNG, and `File -> Export` saves round-trippable `.glnb` (`2.0`) or Jupyter `.ipynb` v4.5 notebooks.
 
 ---
 
 ## 4. Common Pitfalls & Debugging
 
-1. **Passing a nullable `Float32Series` without setting `PolarisNullHandling`:** `PolarisExtensions.ToFeatureMatrix` rejects null values by default so silent NaNs never corrupt training weights. Pass an explicit `PolarisNullHandling` policy or drop/fill nulls with `DataFrame.DropNulls` / `FillNull` first.
+1. **Passing a nullable `Float32Series` without setting `PolarisNullHandling`:** `PolarisExtensions.ToFeatureMatrix` rejects null values by default so silent NaNs never corrupt training weights (or train `FastGradientBoostedClassifier` directly with learned `NaN` branch routing). Pass an explicit `PolarisNullHandling` policy or drop/fill nulls with `DataFrame.DropNulls` / `FillNull` first.
 2. **Omitting `[StructLayout(LayoutKind.Sequential, Pack = 1)]` on `[ChronoTable]` structs:** Unpacked CLR struct padding breaks direct binary block assumptions. Keep sequential `Pack = 1` layout with a single `long` `[Timestamp]` member.
-3. **Forcing `GpuTarget.Nvidia` on CPU-only `Glacier.ML` models:** `KMeans` and `GpuMlAccelerator` (`VectorAdd`, `VectorFma`) support CUDA offload via `Glacier.Gpu`. Tree and linear estimators (`FastRandomForest`, `FastLinearRegression`, `FastPCA`) run strictly on CPU SIMD and throw `NotSupportedException` if forced to `GpuTarget.Nvidia`; pass `GpuTarget.Auto` or `GpuTarget.Cpu`.
-4. **Treating `Glacier.Notebook` C# and SQL cells as isolated processes:** `NotebookSessionState` shares live variables (`DataFrame`, primitives) across cells in the same Roslyn script session, so mutating a variable in a later cell updates the Variable Inspector immediately.
+3. **Forcing `GpuTarget.Nvidia` or `GpuTarget.Amd` on CPU-only `Glacier.ML` models:** `KMeans`, `FastGradientBoostedClassifier`, `TreeShapExplainer` batching, and `GpuMlAccelerator` support CUDA PTX and AMD ROCm/HIP COv5 offload via `Glacier.Gpu 2.0.0`. Explicit GPU targets throw loudly (`PlatformNotSupportedException`) when hardware is absent rather than silently falling back to CPU; pass `GpuTarget.Auto` for portable code.
+4. **Creating cyclic dependencies in Reactive DAG notebooks:** `CellDependencyAnalyzer` rejects mutual variable writes across cells with `DAG0001`. Keep each variable owned by one upstream producer cell or switch the toolbar toggle to `Linear` execution mode when running legacy sequential scripts.
 
 ---
 

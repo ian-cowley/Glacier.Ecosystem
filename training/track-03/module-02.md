@@ -2,7 +2,7 @@
 
 # Module 2: `Vector512<T>` / `Vector256<T>` SIMD Kernels & Tail-Loop Parity
 
-**Estimated Time:** 90 minutes | **Packages:** [`Glacier.Sci`](https://github.com/ian-cowley/Glacier.Sci), [`Glacier.Vision`](https://github.com/ian-cowley/Glacier.Vision) | **Source:** `SimdOps.cs`, `ColorConverter.cs`
+**Estimated Time:** 90 minutes | **Packages:** [`Glacier.Sci`](https://github.com/ian-cowley/Glacier.Sci), [`Glacier.Vision`](https://github.com/ian-cowley/Glacier.Vision) (`v2.0.0`) | **Source:** `SimdOps.cs`, `ColorConverter.cs`
 
 ---
 

@@ -8,7 +8,7 @@
 [![46 Repositories](https://img.shields.io/badge/Public%20Repos-46-06b6d4.svg)](CATALOG.md)
 [![Glacier Software](https://img.shields.io/badge/Glacier-Software-0891b2.svg)](https://glaciersoftware.dev/)
 
-**Glacier** is a suite of **46 active public `.NET 10+` repositories** built in pure C# to keep columnar analytics, scientific computing, computer vision, GraphRAG, and GPU inference inside one zero-copy process address space.
+**Glacier** is a suite of **46 active public `.NET 10+` repositories** built in pure C# to keep columnar analytics, scientific computing, computer vision, GraphRAG, and GPU inference inside one zero-copy process address space. Following the **Wave 1 & Wave 2 `v2.0.0` releases**, 16 core pillars ship unified multi-vendor GPU acceleration, Parquet v2 / standard Apache Arrow IPC, analytical T-SQL (`WITH` CTEs, window functions, set operations), DiskANN/Vamana + INT4 vector search, FlashAttention + `FP16`/`BF16` autograd, reactive DAG notebooks, and verified Native AOT analyzer safety.
 
 ![Glacier Ecosystem Architecture](assets/ecosystem_architecture.jpg)
 
@@ -19,9 +19,9 @@
 Conventional data science and AI stacks stitch incompatible C, C++, Rust, and Python runtimes across JSON, Pickle, HTTP, and IPC boundaries. Every boundary copies memory, adds serialization latency, and forces engineering teams to ship multi-gigabyte containers alongside `.NET` production services.
 
 Glacier runs every layer natively on **.NET 10**:
-- **Zero-Copy Shared Address Space:** Columnar Arrow-aligned buffers, `Span<T>` image frames, CSR knowledge graphs, and unmanaged tensor slabs share memory directly in-process.
-- **Bare-Metal Hardware Dispatch:** SIMD kernels (`Vector512<T>`, `Vector256<T>`, AVX-512, ARM Neon) pair with direct `CUDA`, `Direct3D 12`, `Vulkan`, and `AMD HIP` compute paths.
-- **Native AOT & Deterministic Memory:** Core engines target `<IsAotCompatible>true</IsAotCompatible>` with steady-state `0 B` heap allocation guarantees on hot paths.
+- **Zero-Copy Shared Address Space:** Columnar Arrow-aligned buffers, Parquet v2 / standard `ARROW1` streams, `Span<T>` image frames, CSR knowledge graphs, and unmanaged tensor slabs share memory directly in-process.
+- **Bare-Metal Multi-Vendor GPU Fabric:** SIMD kernels (`Vector512<T>`, `Vector256<T>`, AVX-512, AVX-VNNI, ARM Neon) pair with unified `Glacier.Gpu v2.0.0` compute paths across NVIDIA CUDA PTX, AMD ROCm/HIP COv5 `.hsaco` (`gfx1100`/`gfx1150`/`gfx1200`/`gfx90a`/`gfx942`), Vulkan 1.3 SPIR-V, and Direct3D 12 / DirectML.
+- **Native AOT & Deterministic Memory:** Core engines target `<IsAotCompatible>true</IsAotCompatible>` with `<EnableTrimAnalyzer>true</EnableTrimAnalyzer>` and `<EnableAotAnalyzer>true</EnableAotAnalyzer>`, enforcing steady-state `0 B` heap allocation guarantees on hot paths.
 
 ---
 
@@ -72,11 +72,11 @@ flowchart LR
 
 | Pillar | Flagship Repositories | Replaces in Python / Legacy Stacks |
 | :--- | :--- | :--- |
-| **1. Data, SQL, Storage & Search** | `Glacier.Polaris`, `Glacier.Sql`, `Glacier.Formats`, `Glacier.Storage`, `Glacier.Chrono`, `Glacier.Forge`, `Glacier.Grep`, `Glacier.DocTree`, `Glacier.Scrape`, `Glacier.Pdf` | Pandas, Polars, DuckDB, SQLite, Parquet, Ripgrep, BeautifulSoup, Scrapy, PyMuPDF/pdfplumber |
-| **2. Science, Classical ML & Vision** | `Glacier.Sci`, `Glacier.ML`, `Glacier.Vision`, `Glacier.Onnx`, `Glacier.Data` | SciPy, Scikit-Learn, OpenCV, ONNX Runtime, Keras DataLoaders |
-| **3. Deep Learning & GPU Compute** | `Glacier.Tensor`, `Glacier.Gpu`, `Glacier.Compute`, `Glacier.Quant`, `Glacier.Tune`, `Glacier.Cluster`, `Glacier.Strix`, `Glacier.Inference` | PyTorch, CuPy, bitsandbytes, Unsloth/PEFT, Ray, llama.cpp |
-| **4. Serving, Agents & GraphRAG** | `Glacier.Serve`, `Glacier.Cli`, `Glacier.Agent`, `Glacier.Rag`, `Glacier.Vector`, `Glacier.Graph`, `Glacier.MemEx`, `Glacier.Bundle`, `Glacier.Clavier`, `Glacier.Inkling2` | vLLM, Ollama, FastAPI, LangChain, ChromaDB, Neo4j |
-| **5. Visualization, UIs & IDEs** | `Glacier.Plot`, `Glacier.Graphics`, `Glacier.Media`, `Glacier.Desktop`, `Glacier.Mobile`, `Glacier.Game`, `Glacier.Studio`, `SpanCoder`, `Glacier.Notebook`, `Glacier.Showcase` | Matplotlib, Seaborn, Plotly, Jupyter, Tkinter/PyQt, VS Code, ReportLab |
+| **1. Data, SQL, Storage & Search** | `Glacier.Polaris`, `Glacier.Sql` (`2.0`), `Glacier.Formats` (`2.0`), `Glacier.Storage`, `Glacier.Chrono`, `Glacier.Forge`, `Glacier.Grep`, `Glacier.DocTree`, `Glacier.Scrape` (`2.0`), `Glacier.Pdf` | Pandas, Polars, DuckDB, SQLite, Parquet/Arrow, Ripgrep, BeautifulSoup, Scrapy, PyMuPDF/pdfplumber |
+| **2. Science, Classical ML & Vision** | `Glacier.Sci`, `Glacier.ML` (`2.0`), `Glacier.Vision` (`2.0`), `Glacier.Onnx` (`2.0`), `Glacier.Data` (`2.0`) | SciPy, Scikit-Learn/XGBoost/SHAP, OpenCV, ONNX Runtime, PyTorch/Keras DataLoaders |
+| **3. Deep Learning & GPU Compute** | `Glacier.Tensor` (`2.0`), `Glacier.Gpu` (`2.0`), `Glacier.Compute`, `Glacier.Quant`, `Glacier.Tune`, `Glacier.Cluster`, `Glacier.Strix`, `Glacier.Inference` | PyTorch, CuPy, bitsandbytes, Unsloth/PEFT, Ray, llama.cpp |
+| **4. Serving, Agents & GraphRAG** | `Glacier.Serve`, `Glacier.Cli`, `Glacier.Agent`, `Glacier.Rag`, `Glacier.Vector` (`2.0`), `Glacier.Graph`, `Glacier.MemEx`, `Glacier.Bundle`, `Glacier.Clavier`, `Glacier.Inkling2` | vLLM, Ollama, FastAPI, LangChain, ChromaDB/DiskANN, Neo4j |
+| **5. Visualization, UIs & IDEs** | `Glacier.Plot` (`2.0`), `Glacier.Graphics` (`2.0`), `Glacier.Media`, `Glacier.Desktop` (`2.0`), `Glacier.Mobile` (`2.0`), `Glacier.Game` (`2.0`), `Glacier.Studio`, `SpanCoder`, `Glacier.Notebook` (`2.0`), `Glacier.Showcase` | Matplotlib, Plotly, Pillow/Cairo, Jupyter/Marimo, Tkinter/PyQt, VS Code, ReportLab |
 | **6. Security, Crypto & Remote** | `Glacier.Codec`, `Glacier.Shield`, `Glacier.Remote` | Cryptography, PQC scanners, VNC/RDP bridges |
 
 ---

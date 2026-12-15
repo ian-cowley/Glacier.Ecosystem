@@ -1,18 +1,20 @@
 {
   "Id": "lab09mlchrono09",
-  "Title": "Lab 09: Glacier.Chrono Ring Buffers & Glacier.ML",
-  "FormatVersion": "1.0",
+  "Title": "Lab 09: Glacier.Chrono Ring Buffers & Glacier.ML 2.0",
+  "FormatVersion": "2.0",
+  "ExecutionMode": "ReactiveDag",
   "CreatedUtc": "2026-12-13T08:35:00Z",
-  "ModifiedUtc": "2026-12-13T11:35:00Z",
+  "ModifiedUtc": "2026-12-15T12:45:00Z",
   "Metadata": {
     "track": "Track 1 - Modules 1 & 4",
-    "author": "Glacier Software"
+    "author": "Glacier Software",
+    "ecosystem": "Glacier v2.0.0"
   },
   "Cells": [
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 09: Lock-Free Time-Series Ingest & Tabular ML Over Polaris\n\nWhen sensor ticks arrive across worker threads, managed `ConcurrentQueue<T>` allocations trigger Gen0 pauses and object churn. `Glacier.Chrono.Storage.HotRingBuffer<T>` writes unmanaged `struct` records into a cache-line-isolated ring buffer, and `Glacier.ML` trains gradient-boosted trees and K-Means directly over `Glacier.Polaris` float columns.\n\n## Step 1: Ingest Unmanaged Telemetry Into `HotRingBuffer<T>`\n\nDefine an unmanaged `[StructLayout(LayoutKind.Sequential, Pack = 1)]` struct, write 64 sensor ticks, and read them back as a contiguous `Span<SensorTick>`.",
+      "Source": "# Lab 09: Lock-Free Time-Series Ingest & Tabular ML 2.0 Over Polaris\n\nWhen sensor ticks arrive across worker threads, managed `ConcurrentQueue<T>` allocations trigger Gen0 pauses and object churn. `Glacier.Chrono.Storage.HotRingBuffer<T>` writes unmanaged `struct` records into a cache-line-isolated ring buffer, and `Glacier.ML 2.0.0` trains histogram GBDT (with GOSS, EFB, and `0.0 B/op` `TreeShapExplainer`) and K-Means directly over `Glacier.Polaris` float columns.\n\n## Step 1: Ingest Unmanaged Telemetry Into `HotRingBuffer<T>`\n\nDefine an unmanaged `[StructLayout(LayoutKind.Sequential, Pack = 1)]` struct, write 64 sensor ticks, and read them back as a contiguous `Span<SensorTick>`.",
       "Metadata": {}
     },
     {
@@ -24,13 +26,13 @@
     {
       "Id": "cell_md_2",
       "Kind": "Markdown",
-      "Source": "## Step 2: Standardize Features, Train GBDT, and Cluster a `Polaris` DataFrame Zero-Copy\n\nNext, load a `FeatureMatrix`, standardize features with `StandardScaler`, fit `FastGradientBoostedClassifier`, and run `df.FitKMeans` straight over `Float32Series` columns.",
+      "Source": "## Step 2: Standardize Features, Train GBDT, Explain With `TreeShapExplainer`, and Cluster Zero-Copy\n\nNext, load a `FeatureMatrix`, standardize features with `StandardScaler`, fit `FastGradientBoostedClassifier`, explain a row with `0.0 B/op` `TreeShapExplainer`, and run `df.FitKMeans` straight over `Float32Series` columns.",
       "Metadata": {}
     },
     {
       "Id": "cell_cs_2",
       "Kind": "CSharp",
-      "Source": "using System;\nusing Glacier.ML.Core;\nusing Glacier.ML.Interop;\nusing Glacier.ML.Preprocessing;\nusing Glacier.ML.Trees;\nusing Glacier.Polaris;\nusing Glacier.Polaris.Data;\n\nusing var features = new FeatureMatrix(rows: 512, cols: 2);\nfloat[] labels = new float[512];\nvar rng = new Random(42);\nfor (int r = 0; r < 512; r++)\n{\n    float x = (float)(rng.NextDouble() * 2.0 - 1.0);\n    float y = (float)(rng.NextDouble() * 2.0 - 1.0);\n    features.SetValue(r, 0, x);\n    features.SetValue(r, 1, y);\n    labels[r] = (x + y > 0f) ? 1f : 0f;\n}\n\nusing var scaled = new StandardScaler().FitTransform(features);\nvar gbdt = new FastGradientBoostedClassifier(numTrees: 24, maxDepth: 3, learningRate: 0.1f);\ngbdt.Fit(scaled, labels);\nfloat[] preds = new float[512];\ngbdt.Predict(scaled, preds);\ndouble gbdtAcc = Metrics.Accuracy(labels, preds);\nConsole.WriteLine($\"GBDT accuracy: {gbdtAcc:P2}\");\n\nusing var df = new DataFrame(new ISeries[]\n{\n    new Float32Series(\"x\", new[] { 0.1f, 0.2f, 5.1f, 5.2f }),\n    new Float32Series(\"y\", new[] { 0.0f, 0.1f, 5.0f, 5.3f })\n});\nvar kmeans = df.FitKMeans([\"x\", \"y\"], k: 2);\nConsole.WriteLine($\"Polaris zero-copy KMeans fitted {kmeans.K} centroids.\");",
+      "Source": "using System;\nusing Glacier.ML.Core;\nusing Glacier.ML.Explainability;\nusing Glacier.ML.Interop;\nusing Glacier.ML.Preprocessing;\nusing Glacier.ML.Trees;\nusing Glacier.Polaris;\nusing Glacier.Polaris.Data;\n\nusing var features = new FeatureMatrix(rows: 512, cols: 2);\nfloat[] labels = new float[512];\nvar rng = new Random(42);\nfor (int r = 0; r < 512; r++)\n{\n    float x = (float)(rng.NextDouble() * 2.0 - 1.0);\n    float y = (float)(rng.NextDouble() * 2.0 - 1.0);\n    features.SetValue(r, 0, x);\n    features.SetValue(r, 1, y);\n    labels[r] = (x + y > 0f) ? 1f : 0f;\n}\n\nusing var scaled = new StandardScaler().FitTransform(features);\nvar gbdt = new FastGradientBoostedClassifier(nEstimators: 24, maxDepth: 3, learningRate: 0.1);\ngbdt.Fit(scaled, labels);\nfloat[] preds = new float[512];\ngbdt.Predict(scaled, preds);\ndouble gbdtAcc = Metrics.Accuracy(labels, preds);\nConsole.WriteLine($\"GBDT accuracy: {gbdtAcc:P2}\");\n\nvar shap = new TreeShapExplainer(gbdt);\ndouble[] rowShap = new double[2];\nshap.ExplainRow(scaled.GetRowSpan(0), rowShap);\nConsole.WriteLine($\"Row 0 TreeSHAP: f0={rowShap[0]:F4}, f1={rowShap[1]:F4}\");\n\nusing var df = new DataFrame(new ISeries[]\n{\n    new Float32Series(\"x\", new[] { 0.1f, 0.2f, 5.1f, 5.2f }),\n    new Float32Series(\"y\", new[] { 0.0f, 0.1f, 5.0f, 5.3f })\n});\nvar kmeans = df.FitKMeans([\"x\", \"y\"], k: 2);\nConsole.WriteLine($\"Polaris zero-copy KMeans fitted {kmeans.K} centroids.\");",
       "Metadata": {}
     },
     {
@@ -48,13 +50,13 @@
     {
       "Id": "cell_md_4",
       "Kind": "Markdown",
-      "Source": "## Verify Your Output\n\nVerify that all 64 ticks read cleanly from `HotRingBuffer<SensorTick>`, GBDT accuracy exceeded `90%`, and `dfTicks` clustered all 64 rows into 2 regimes.",
+      "Source": "## Verify Your Output\n\nVerify that all 64 ticks read cleanly from `HotRingBuffer<SensorTick>`, GBDT accuracy exceeded `90%`, `TreeShapExplainer` emitted finite attributions, and `dfTicks` clustered all 64 rows into 2 regimes.",
       "Metadata": {}
     },
     {
       "Id": "cell_cs_4",
       "Kind": "CSharp",
-      "Source": "if (!readOk)\n    throw new InvalidOperationException(\"HotRingBuffer.TryReadBatch returned false.\");\nif (gbdtAcc < 0.90)\n    throw new InvalidOperationException($\"Expected GBDT accuracy >= 90%, got {gbdtAcc:P2}.\");\nif (dfTicks.RowCount != 64 || tickClusters.K != 2)\n    throw new InvalidOperationException(\"Unexpected Polaris tick DataFrame or cluster count.\");\n\nConsole.WriteLine(\"Lab 09 Verification: PASS (HotRingBuffer + GBDT + Polaris KMeans)\");",
+      "Source": "if (!readOk)\n    throw new InvalidOperationException(\"HotRingBuffer.TryReadBatch returned false.\");\nif (gbdtAcc < 0.90)\n    throw new InvalidOperationException($\"Expected GBDT accuracy >= 90%, got {gbdtAcc:P2}.\");\nif (!double.IsFinite(rowShap[0]) || !double.IsFinite(rowShap[1]))\n    throw new InvalidOperationException(\"TreeShapExplainer emitted non-finite values.\");\nif (dfTicks.RowCount != 64 || tickClusters.K != 2)\n    throw new InvalidOperationException(\"Unexpected Polaris tick DataFrame or cluster count.\");\n\nConsole.WriteLine(\"Lab 09 Verification: PASS (HotRingBuffer + GBDT + TreeSHAP + Polaris KMeans)\");",
       "Metadata": {}
     }
   ]
