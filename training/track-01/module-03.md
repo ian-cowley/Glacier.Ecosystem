@@ -1,7 +1,7 @@
 # Module 3: Zero-Alloc HTML Scraping & Classical Vision
 
 **Track:** [Track 1: Python to Glacier](../track_01_python_to_glacier.md) · **Module:** 3 of 4 · **Estimated Time:** 60–90 minutes  
-**Packages:** [`Glacier.Scrape`](https://github.com/ian-cowley/Glacier.Scrape), [`Glacier.Vision`](https://github.com/ian-cowley/Glacier.Vision)  
+**Packages:** [`Glacier.Scrape`](https://github.com/ian-cowley/Glacier.Scrape) (`v2.0.0`), [`Glacier.Vision`](https://github.com/ian-cowley/Glacier.Vision) (`v2.0.0`)  
 **Companion Lab & Workbenches:** [`labs/03_vision_and_scrape_lab.glnb`](../labs/03_vision_and_scrape_lab.glnb) · `Glacier.Scrape.App` · `Glacier.Vision.App`
 
 ---
@@ -10,7 +10,7 @@
 
 In Python, extracting structured tables from web pages and processing inspection images usually means combining BeautifulSoup or `lxml` (which allocate one Python heap object per DOM node and attribute dictionary) with OpenCV (`cv2` native C++ bindings). On high-throughput ingestion feeds or frame loops, DOM tree objects bloat the heap and OpenCV requires separate native binaries per target OS.
 
-`Glacier.Scrape` replaces heap-heavy DOM trees with a `0 B` steady-state `SearchValues<T>` tokenizer (`HtmlSpanTokenizer` / `HtmlCharSpanTokenizer`) and a flat Structure-of-Arrays arena (`CompactHtmlDocument`). `Glacier.Vision` pairs with it in pure C# using `ArrayPool<T>`-backed `ImageBuffer<T>` buffers and `ref struct` pixel views (`ImageView<T>` / `ReadOnlyImageView<T>`) vectorized across `Vector512<T>`, `Vector256<T>`, and `Vector128<T>`.
+`Glacier.Scrape 2.0.0` pairs its `0 B` steady-state `SearchValues<T>` tokenizer (`HtmlSpanTokenizer`) and Structure-of-Arrays arena (`CompactHtmlDocument`) with readability scoring (`ContentExtractor`), RAG Markdown conversion (`HtmlToMarkdownConverter`), XXE-safe `SitemapParser`/`FeedParser`, resumable `GLSF` `PersistentCrawlFrontier` + `UrlBloomFilter`, and optional `CdpPageRenderer`. `Glacier.Vision 2.0.0` pairs with it in pure C# using `ArrayPool<T>`/`VisionArena` `ImageBuffer<T>` buffers (`0 B` steady-state `Vector512`/`Vector256`/`Vector128`), `Glacier.Vision.Gpu` (CUDA, AMD ROCm/HIP COv5, Vulkan, D3D12), `Glacier.Vision.Neural` (`Glacier.Onnx 2.0.0`), 3D camera calibration/PnP/StereoSGBM, and `Glacier.Vision.Video`.
 
 ---
 
@@ -85,7 +85,7 @@ dotnet run --project Glacier.Scrape/src/Glacier.Scrape.Cli -- select sample:ecom
 dotnet run --project Glacier.Scrape/src/Glacier.Scrape.Cli -- bench --iterations 5000 --size-kb 32
 ```
 
-On the reference Ryzen AI 9 HX 370 workstation, `HtmlSpanTokenizer` scans `32.1 KB` UTF-8 documents at `77.57 us/doc` (`403.7 MB/s`) with `0 B` total steady-state allocation across `5,000` documents.
+On the reference Ryzen AI 9 HX 370 workstation (`v2.0.0` Release), `HtmlSpanTokenizer` scans `32.1 KB` UTF-8 documents at `76.59 us/doc` (`408.9 MB/s`) with `0 B` total steady-state allocation across `5,000` documents, while `ConvertToMarkdown` converts readability-extracted pages in `13.324 us` and `UrlBloomFilterContains` runs in `63.47 ns` (`0 B`).
 
 ### Step B: Python OpenCV vs. `Glacier.Vision`
 
@@ -118,10 +118,11 @@ ImageFilters.GaussianBlur(gray.AsReadOnlyView(), blurred.AsView(), sigma: 1.4f);
 EdgeDetectors.Canny(blurred.AsReadOnlyView(), edges.AsView(), lowThreshold: 45f, highThreshold: 130f);
 
 byte[] pngBytes = ImageCodecBridge.EncodePng(edges.AsReadOnlyView());
-Console.WriteLine($"Canny PNG size: {pngBytes.Length} bytes ({edges.Width}x{edges.Height})");
+byte[] webpBytes = ImageCodecBridge.EncodeWebP(edges.AsReadOnlyView());
+Console.WriteLine($"Canny PNG={pngBytes.Length} B, WebP={webpBytes.Length} B ({edges.Width}x{edges.Height})");
 ```
 
-Launch the interactive desktop workbenches (`Glacier Scrape Inspector` and `Glacier Vision Studio`) to tune selectors and filter thresholds visually:
+Launch the interactive desktop workbenches (`Glacier Scrape Inspector` `2.0.0` with Readability/Markdown & Sitemap/Feed tabs, and `Glacier Vision Studio` `2.0.0` with 4K `<canvas>` rendering, GPU backend selector, optical flow, depth, and live video) to tune selectors and filter thresholds visually:
 
 ```powershell
 dotnet run --project Glacier.Scrape/src/Glacier.Scrape.App -c Release
@@ -132,10 +133,10 @@ dotnet run --project Glacier.Vision/src/Glacier.Vision.App/Glacier.Vision.App.cs
 
 ## 4. Common Pitfalls & Debugging
 
-1. **Expecting `Glacier.Scrape` to execute client-side JavaScript:** `CompactHtmlDocument` parses static and server-rendered HTML plus JSON-LD blocks (`StructuredExtractor`). Single-page apps that render markup only after JS hydration need upstream HTML snapshots.
+1. **Expecting `CompactHtmlDocument` alone to execute client-side JavaScript:** `CompactHtmlDocument` parses static and server-rendered HTML plus JSON-LD blocks (`StructuredExtractor`). For JS-hydrated SPAs, configure the optional `CdpPageRenderer` (`IPageRenderer`) in `Glacier.Scrape 2.0.0`.
 2. **Passing CSS pseudo-elements like `::before` or `::after`:** `CssSelectorEngine` rejects styling pseudo-elements because a static HTML DOM holds no layout box tree. Stick to tag, class, ID, attribute, combinator, `:nth-child`, and `:not(...)` selectors.
-3. **Forgetting `using` on `ImageBuffer<T>`:** Every `ImageBuffer<T>` rents its 64-byte aligned array from `ArrayPool<T>.Shared`. Dropping a buffer without `Dispose()` forces `ArrayPool` to allocate fresh arrays under load.
-4. **Re-allocating destination `ImageBuffer<Gray8>` per video frame:** Allocate `gray`, `blurred`, and `edges` once outside your frame loop and pass `.AsView()` repeatedly so `Rgb24ToGray8` (`0.096 ms` at VGA), `GaussianBlur` (`0.606 ms`), and `Canny` (`3.416 ms`) hit `0 B/op` steady-state allocation.
+3. **Forgetting `using` on `ImageBuffer<T>` or `VisionArena`:** Every `ImageBuffer<T>` rents its 64-byte aligned array from `ArrayPool<T>.Shared`. Dropping a buffer without `Dispose()` forces `ArrayPool` to allocate fresh arrays under load.
+4. **Re-allocating destination `ImageBuffer<Gray8>` per video frame:** Allocate `gray`, `blurred`, and `edges` once outside your frame loop and pass `.AsView()` repeatedly so `Rgb24ToGray8` (`0.106 ms` at VGA, `0.678 ms` at 1080p), `GaussianBlur` (`0.396 ms` at VGA), and `Canny` (`0.790 ms` at VGA) hit `0 B/op` steady-state allocation—or move the pipeline into device VRAM with `VisionGpuContext` (`0.044 ms` CUDA / `0.167 ms` AMD HIP / `0.090 ms` Vulkan / `0.321 ms` D3D12 for `1080p` `Rgb24ToGray8`).
 
 ---
 
@@ -205,10 +206,10 @@ Object-per-node trees incur per-object GC headers, pointer chasing, and per-node
 `ref struct` views hold `Span<T>` slices directly on the stack with zero heap allocation, enabling zero-copy `Slice(x, y, w, h)` ROI views while keeping `ImageBuffer<T>` solely responsible for `ArrayPool<T>` ownership and `IDisposable` cleanup.
 </details>
 
-3. What role does `ImageCodecBridge.EncodePng` play compared to built-in `Glacier.Vision` BMP/PPM codecs?
+3. What role does `ImageCodecBridge` play alongside built-in `Glacier.Vision` BMP/PPM/JPEG/WebP codecs?
 <details>
 <summary>Answer</summary>
-`Glacier.Vision` handles raw BMP, PPM, and PGM directly with zero dependencies and bridges PNG encoding/decoding to `Glacier.Graphics` via `ImageCodecBridge`.
+`Glacier.Vision 2.0.0` handles BMP, PPM, PGM, baseline JPEG, and lossless WebP directly (`ImageCodecBridge.EncodeWebP`, `DecodeJpeg`), and bridges full RFC 2083 PNG encoding/decoding to `Glacier.Graphics 2.0.0` via `ImageCodecBridge`.
 </details>
 
 ---

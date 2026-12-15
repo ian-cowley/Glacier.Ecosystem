@@ -1,30 +1,32 @@
 {
   "Id": "lab01polaris01",
-  "Title": "Lab 01: Glacier.Polaris DataFrames & T-SQL",
-  "FormatVersion": "1.0",
+  "Title": "Lab 01: Glacier.Polaris DataFrames & T-SQL 2.0",
+  "FormatVersion": "2.0",
+  "ExecutionMode": "ReactiveDag",
   "CreatedUtc": "2026-12-13T05:25:00Z",
-  "ModifiedUtc": "2026-12-13T05:25:00Z",
+  "ModifiedUtc": "2026-12-15T12:45:00Z",
   "Metadata": {
     "track": "Track 1 - Module 1",
-    "author": "Glacier Software"
+    "author": "Glacier Software",
+    "ecosystem": "Glacier v2.0.0"
   },
   "Cells": [
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 01: Columnar DataFrames & Embedded T-SQL\nRun each cell with `Shift+Enter` to build a `Glacier.Polaris` table and query it directly in `Glacier.Sql`.",
+      "Source": "# Lab 01: Columnar DataFrames & Embedded T-SQL 2.0\nRun each cell with `Shift+Enter` to build a `Glacier.Polaris` table, bind a reactive threshold `Slider`, and query it with CTEs and window functions in `Glacier.Sql 2.0.0`.",
       "Metadata": {}
     },
     {
       "Id": "cell_cs_1",
       "Kind": "CSharp",
-      "Source": "using Glacier.Polaris;\n\nvar telemetry = DataFrame.FromColumns(\n    Column.From(\"region\", new[] { \"eu-north\", \"us-east\", \"eu-north\", \"ap-south\", \"us-east\" }),\n    Column.From(\"service\", new[] { \"serve\", \"serve\", \"vector\", \"serve\", \"vector\" }),\n    Column.From(\"latency_ms\", new[] { 1.4, 2.8, 0.45, 3.1, 0.52 }),\n    Column.From(\"req_per_sec\", new[] { 17046.0, 14200.0, 82500.0, 11800.0, 79100.0 }));\n\nDisplay(telemetry, \"Cluster Telemetry\");",
+      "Source": "using Glacier.Polaris;\nusing Glacier.Polaris.Data;\n\ndouble minRps = Slider(\"minRps\", min: 0, max: 50000, step: 5000, defaultValue: 10000, label: \"Min Req/s\");\n\nvar telemetry = new DataFrame(new ISeries[]\n{\n    Utf8StringSeries.FromStrings(\"region\", new[] { \"eu-north\", \"us-east\", \"eu-north\", \"ap-south\", \"us-east\" }),\n    Utf8StringSeries.FromStrings(\"service\", new[] { \"serve\", \"serve\", \"vector\", \"serve\", \"vector\" }),\n    new Float64Series(\"latency_ms\", new[] { 1.4, 2.8, 0.45, 3.1, 0.52 }),\n    new Float64Series(\"req_per_sec\", new[] { 17046.0, 14200.0, 82500.0, 11800.0, 79100.0 })\n});\n\nDisplay(telemetry, \"Cluster Telemetry\");",
       "Metadata": {}
     },
     {
       "Id": "cell_sql_1",
       "Kind": "Sql",
-      "Source": "SELECT region, COUNT(*) AS nodes, AVG(latency_ms) AS avg_ms, MAX(req_per_sec) AS peak_rps\nFROM telemetry\nGROUP BY region\nORDER BY peak_rps DESC;",
+      "Source": "WITH region_stats AS (\n    SELECT region,\n           COUNT(*) AS nodes,\n           AVG(latency_ms) AS avg_ms,\n           MAX(req_per_sec) AS peak_rps\n    FROM telemetry\n    WHERE req_per_sec >= @minRps\n    GROUP BY region\n)\nSELECT region, nodes, avg_ms, peak_rps,\n       RANK() OVER (ORDER BY peak_rps DESC) AS rps_rank\nFROM region_stats\nORDER BY rps_rank ASC;",
       "Metadata": {}
     }
   ]

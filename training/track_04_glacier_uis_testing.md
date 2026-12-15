@@ -79,8 +79,9 @@ dotnet test Glacier.Studio/tests/Glacier.Studio.Tests/Glacier.Studio.Tests.cspro
 ## Repositories Covered
 
 - [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio) — Photino.Blazor desktop AI IDE and theme/E2E reference
-- [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook) — Roslyn C# + SQL interactive notebook IDE with `bunit` and A11y suites
-- [`Glacier.Desktop`](https://github.com/ian-cowley/Glacier.Desktop) — retained-mode GPU UI tree and resource audit tests
+- [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook) (`v2.0.0`) — Reactive DAG Roslyn C# + `Sql 2.0` notebook IDE with Roslyn IntelliSense, widgets, `bunit`, and A11y suites
+- [`Glacier.Desktop`](https://github.com/ian-cowley/Glacier.Desktop) (`v2.0.0`) — retained-mode `IGpuSwapchain` (D3D12/Vulkan/Metal) UI tree, Flexbox/Grid, widget kit, and resource audit tests
+- [`Glacier.Mobile`](https://github.com/ian-cowley/Glacier.Mobile) (`v2.0.0`) — Native AOT mobile UI tree, `VulkanMobileSwapchain`, `SemanticsTree` TalkBack/VoiceOver accessibility, and `GlacierOnnxEdgeRunner`
 - [`SpanCoder`](https://github.com/ian-cowley/SpanCoder) — out-of-process Avalonia 11 IDE with `[AvaloniaFact]` headless tests
 - [`Glacier.Codec`](https://github.com/ian-cowley/Glacier.Codec) & [`Glacier.Shield`](https://github.com/ian-cowley/Glacier.Shield) — zero-alloc span cryptography, ML-KEM, and read-only PQC scanning
 

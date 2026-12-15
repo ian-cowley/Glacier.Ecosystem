@@ -22,7 +22,7 @@ Python RAG stacks scatter documents across LangChain, ChromaDB, Neo4j, and an ex
   'fontFamily': 'Inter, Segoe UI, sans-serif'
 }}}%%
 flowchart LR
-    Docs["Markdown & Code\nGlacier.DocTree"] -->|"Semantic Chunks"| Vec["Dense Index\nGlacier.Vector (HNSW)"]
+    Docs["Markdown & Code\nGlacier.DocTree"] -->|"Semantic Chunks"| Vec["Dense & Quantized Index\nGlacier.Vector 2.0 (HNSW / Vamana / Int4)"]
     Docs -->|"Entity Triples"| Graph["CSR Graph\nGlacier.Graph"]
     Mem["Episodic Traces\nGlacier.MemEx"] --> Bundle["Prompt Compiler\nGlacier.Bundle"]
     Vec --> Bundle
@@ -44,7 +44,7 @@ flowchart LR
 ## Integration Sequence
 
 1. Extract clean text from source PDFs and HTML with `Glacier.Pdf`, then parse repository docs and specs with `Glacier.DocTree` so headings and code blocks stay intact.
-2. Index chunk embeddings into `Glacier.Vector` (`HNSW` / `IVF-PQ`) and entity links into `Glacier.Graph` (`GCSR`).
+2. Index chunk embeddings into `Glacier.Vector` (`v2.0.0`: `HnswVectorIndex`, `VamanaVectorIndex`, `Int4QuantizedIndex`, or exact `CsvSvdMipsIndex` with `SearchFiltered` and CUDA/ROCm HIP/Vulkan scans) and entity links into `Glacier.Graph` (`GCSR`).
 3. Record tool outcomes in `Glacier.MemEx` with ACT-R temporal decay.
 4. Pack top-ranked chunks, 2-hop subgraphs, and episodic context under a hard token limit via `Glacier.Bundle`.
 5. Stream completions from `Glacier.Inference` or expose an OpenAI-compatible endpoint via `Glacier.Serve`.

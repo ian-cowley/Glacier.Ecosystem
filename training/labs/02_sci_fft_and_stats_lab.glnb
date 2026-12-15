@@ -1,12 +1,14 @@
 {
   "Id": "lab02scimath02",
   "Title": "Lab 02: Glacier.Sci Signal Processing & Stats",
-  "FormatVersion": "1.0",
+  "FormatVersion": "2.0",
+  "ExecutionMode": "ReactiveDag",
   "CreatedUtc": "2026-12-13T05:25:00Z",
-  "ModifiedUtc": "2026-12-13T05:25:00Z",
+  "ModifiedUtc": "2026-12-15T12:45:00Z",
   "Metadata": {
     "track": "Track 1 - Module 2",
-    "author": "Glacier Software"
+    "author": "Glacier Software",
+    "ecosystem": "Glacier v2.0.0"
   },
   "Cells": [
     {
@@ -18,13 +20,13 @@
     {
       "Id": "cell_cs_1",
       "Kind": "CSharp",
-      "Source": "using System;\nusing Glacier.Sci.Signal;\n\nconst int N = 256;\ndouble[] raw = new double[N];\ndouble[] clean = new double[N];\ndouble[] imag = new double[N];\ndouble[] scratch = new double[N * 4];\n\nfor (int i = 0; i < N; i++)\n{\n    double t = i / 256.0;\n    raw[i] = Math.Sin(2 * Math.PI * 12.0 * t) + 0.35 * Math.Sin(2 * Math.PI * 96.0 * t);\n}\n\nvar sos = DigitalFilters.DesignButterworthLowPass(order: 4, normalizedCutoff: 0.25);\nDigitalFilters.FiltFilt(raw, clean, sos, scratch);\nFft.Forward(clean, imag);\n\ndouble[] mag = new double[N / 2];\nfor (int k = 0; k < mag.Length; k++) mag[k] = Math.Sqrt(clean[k] * clean[k] + imag[k] * imag[k]);\nvar peaks = PeakFinder.FindPeaks(mag, minHeight: 20.0);\nConsole.WriteLine($\"Recovered dominant frequency bin: {peaks[0]} Hz\");",
+      "Source": "using System;\nusing Glacier.Sci.Signal;\n\nconst int N = 256;\nconst double Fs = 256.0;\ndouble[] raw = new double[N];\ndouble[] clean = new double[N];\ndouble[] imag = new double[N];\n\nfor (int i = 0; i < N; i++)\n{\n    double t = i / Fs;\n    raw[i] = Math.Sin(2 * Math.PI * 12.0 * t) + 0.35 * Math.Sin(2 * Math.PI * 96.0 * t);\n}\n\nBiquadSection[] sos = DigitalFilters.ButterworthLowPass(4, cutoffHz: 32.0, sampleRateHz: Fs);\nDigitalFilters.FiltFilt(raw, sos, clean);\nFft.Forward(clean, imag);\n\ndouble[] mag = new double[N / 2];\nfor (int k = 0; k < mag.Length; k++) mag[k] = Math.Sqrt(clean[k] * clean[k] + imag[k] * imag[k]);\nPeakResult[] peaks = PeakFinder.FindPeaks(mag, minHeight: 20.0);\ndouble dominantHz = peaks[0].Index * (Fs / N);\nConsole.WriteLine($\"Recovered dominant frequency: {dominantHz:F1} Hz (bin {peaks[0].Index})\");",
       "Metadata": {}
     },
     {
       "Id": "cell_cs_2",
       "Kind": "CSharp",
-      "Source": "using Glacier.Sci.Stats;\n\ndouble[] baseline = { 18.2, 18.9, 17.6, 18.4, 19.1, 18.0 };\ndouble[] optimized = { 11.4, 10.9, 11.8, 11.2, 10.7, 11.5 };\nvar test = HypothesisTests.WelchTTest(baseline, optimized);\nConsole.WriteLine($\"t = {test.Statistic:F3}, p-value = {test.PValue:E3}\");",
+      "Source": "using Glacier.Sci.Stats;\n\ndouble[] baseline = [18.2, 18.9, 17.6, 18.4, 19.1, 18.0];\ndouble[] optimized = [11.4, 10.9, 11.8, 11.2, 10.7, 11.5];\nHypothesisTestResult test = HypothesisTests.WelchTTest(baseline, optimized);\nConsole.WriteLine($\"t = {test.Statistic:F3}, p-value = {test.PValue:E3}\");",
       "Metadata": {}
     }
   ]

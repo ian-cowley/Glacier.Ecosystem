@@ -1,18 +1,20 @@
 {
   "Id": "lab07uiqa07",
   "Title": "Lab 07: Retained UI Trees & 6-Pillar Quality Gates",
-  "FormatVersion": "1.0",
+  "FormatVersion": "2.0",
+  "ExecutionMode": "ReactiveDag",
   "CreatedUtc": "2026-12-13T08:15:00Z",
-  "ModifiedUtc": "2026-12-13T11:35:00Z",
+  "ModifiedUtc": "2026-12-15T12:45:00Z",
   "Metadata": {
     "track": "Track 4 - Modules 1-3",
-    "author": "Glacier Software"
+    "author": "Glacier Software",
+    "ecosystem": "Glacier v2.0.0"
   },
   "Cells": [
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 07: Retained UI Layout & Automated Chrome Quality Audits\n\nGlacier UI applications adhere to the 6-Pillar Testing Gold Standard: Cobertura coverage, unit/boundary checks, headless UI component tests (`bunit` / `[AvaloniaFact]`), automated chrome/mojibake/brand-token audits, live Playwright CDP verification, and secret hygiene.\n\n## Step 1: Compose a Virtualized 100k-Row `Glacier.Desktop` Layout\n\n`VirtualDataGrid` binds straight to a `Glacier.Polaris` `DataFrame` via `PolarisGridBridge` without cloning row models onto the managed heap.",
+      "Source": "# Lab 07: Retained UI Layout & Automated Chrome Quality Audits\n\nGlacier UI applications adhere to the 6-Pillar Testing Gold Standard: Cobertura coverage, unit/boundary checks, headless UI component tests (`bunit` / `[AvaloniaFact]`), automated chrome/mojibake/brand-token audits, live Playwright CDP verification, and secret hygiene.\n\n## Step 1: Compose a Virtualized 100k-Row `Glacier.Desktop 2.0.0` Layout\n\n`VirtualDataGrid` binds straight to a `Glacier.Polaris` `DataFrame` via `PolarisGridBridge` without cloning row models onto the managed heap, supporting zero-copy index sorting and interactive column resizing.",
       "Metadata": {}
     },
     {

@@ -1,16 +1,16 @@
 [Training Hub](../README.md) / [Track 3: Zero-Alloc & GPU Systems](../track_03_zero_alloc_gpu.md) / **Module 3**
 
-# Module 3: Reverse-Mode Autograd, Quantization & In-VRAM LoRA
+# Module 3: Reverse-Mode Autograd, FlashAttention, AMP & Quantization
 
-**Estimated Time:** 90 minutes | **Packages:** [`Glacier.Tensor`](https://github.com/ian-cowley/Glacier.Tensor), [`Glacier.Quant`](https://github.com/ian-cowley/Glacier.Quant), [`Glacier.Tune`](https://github.com/ian-cowley/Glacier.Tune) | **Lab:** [`06_tensor_and_simd_gpu_lab.glnb`](../labs/06_tensor_and_simd_gpu_lab.glnb)
+**Estimated Time:** 90 minutes | **Packages:** [`Glacier.Tensor`](https://github.com/ian-cowley/Glacier.Tensor) (`v2.0.0`), [`Glacier.Data`](https://github.com/ian-cowley/Glacier.Data) (`v2.0.0`), [`Glacier.Onnx`](https://github.com/ian-cowley/Glacier.Onnx) (`v2.0.0`), [`Glacier.Quant`](https://github.com/ian-cowley/Glacier.Quant), [`Glacier.Tune`](https://github.com/ian-cowley/Glacier.Tune) | **Lab:** [`06_tensor_and_simd_gpu_lab.glnb`](../labs/06_tensor_and_simd_gpu_lab.glnb)
 
 ---
 
 ## Why This Matters
 
-Moving tensors between a Python training process, a C++ quantization tool, and a `.NET` deployment server duplicates gigabytes of weights across RAM, disk, and PCIe. Keeping autograd, Hadamard/block quantization, and LoRA adapter updates inside one `.NET 10` process eliminates those cross-runtime hops.
+Moving tensors between a Python training process, a C++ quantization tool, and a `.NET` deployment server duplicates gigabytes of weights across RAM, disk, and PCIe. Keeping autograd, `AMP` mixed precision, Hadamard/block quantization, ONNX inference, and LoRA adapter updates inside one `.NET 10` process eliminates those cross-runtime hops.
 
-`Glacier.Tensor` handles reverse-mode backpropagation over 64-byte aligned `NativeMemoryBlock<T>` slabs, `Glacier.Quant` compresses and calibrates weights (`Q8_0`, `Q4_K`, Hadamard rotations, `TRL1..TRL6`), and `Glacier.Tune` trains low-rank adapters directly over frozen quantized GGUF base weights on CPU, CUDA, or AMD HIP before merging back to GGUF.
+`Glacier.Tensor 2.0.0` handles reverse-mode backpropagation over 64-byte aligned `NativeMemoryBlock<T>` slabs with `CheckpointScope` activation checkpointing (`0.580 ms/step`), `AutogradTape.Reset()` slab reuse, fused `FlashAttentionKernels` (`3.110 ms` CUDA / `3.66 ms` CPU / `8.997 ms` AMD HIP for `[2,8,512,64]`), native `Half`/`BFloat16` GPU GEMM (`5.15 / 4.67 TFLOPS` CUDA, `1.24 / 1.28 TFLOPS` HIP), and unified `DeviceResidentTensor<T>` across CUDA, ROCm/HIP COv5, Vulkan 1.3, and D3D12. `Glacier.Data 2.0.0` pairs with it for `ShardedParquetDataset`, `WebDataset` tar streaming, `GlacierModel` `AMP`/`GradScaler`, and `FsdpShardGroup`/`ZeroShardedCoordinator`; `Glacier.Onnx 2.0.0` runs compiled `ExecutionWorkspace` graphs at `0 B` steady-state (`1.191 us` MLP, `5.914 us` Conv+BN+Relu+GAP+FC) + `Glacier.Onnx.Gpu`; `Glacier.Quant` compresses weights (`Q8_0`, `Q4_K`); and `Glacier.Tune` trains low-rank adapters directly over frozen GGUF weights before merging back to GGUF.
 
 ---
 
@@ -28,10 +28,12 @@ Moving tensors between a Python training process, a C++ quantization tool, and a
   'fontFamily': 'Inter, Segoe UI, sans-serif'
 }}}%%
 flowchart LR
-    Tensor["Glacier.Tensor\nAutogradTape + AdamW"] -->|"StateDict.SaveSafeTensors\nOnnxGraphExporter"| Quant["Glacier.Quant\nHadamard + Q8_0 / Q4_K"]
+    Data["Glacier.Data 2.0\nShardedParquet / WebDataset / AMP"] --> Tensor["Glacier.Tensor 2.0\nAutogradTape + CheckpointScope + FlashAttention"]
+    Tensor -->|"StateDict.SaveSafeTensors\nOnnxGraphExporter"| Quant["Glacier.Quant / Onnx 2.0\nHadamard + Q8_0 / Q4_K / Workspace"]
     Quant -->|"GGUF / Block Formats"| Tune["Glacier.Tune\nGgufLoraModel + LoraTrainer"]
     Tune -->|"GgufMerger.Merge"| Out["Standalone Quantized GGUF\n(Q4_K / Q6_K / Q8_0 / F16)"]
 
+    style Data fill:#131419,stroke:#0891b2,color:#e5e7eb
     style Tensor fill:#181a20,stroke:#06b6d4,color:#e5e7eb
     style Quant fill:#1e2028,stroke:#8b5cf6,color:#e5e7eb
     style Tune fill:#1e2028,stroke:#8b5cf6,color:#e5e7eb
@@ -95,10 +97,11 @@ SimdQuantizer.QuantizeRowQ4_K(source, q4kBlocks);
 SimdQuantizer.DequantizeRowQ4_K(q4kBlocks, q4kRecon);
 ```
 
-Run the three Pillar 3 demos locally:
+Run the Pillar 2 & 3 demos locally:
 
 ```powershell
 dotnet run -c Release -p:NuGetAudit=false --project Glacier.Tensor/samples/Glacier.Tensor.Demo/Glacier.Tensor.Demo.csproj
+dotnet run -c Release -p:NuGetAudit=false --project Glacier.Data/samples/Glacier.Data.Demo/Glacier.Data.Demo.csproj
 dotnet run -c Release -p:NuGetAudit=false --project Glacier.Quant/samples/Glacier.Quant.Demo/Glacier.Quant.Demo.csproj
 dotnet run -c Release -p:NuGetAudit=false --project Glacier.Tune/samples/Glacier.Tune.Demo/Glacier.Tune.Demo.csproj -- --merge base.gguf adapter_model.bin merged.gguf
 ```

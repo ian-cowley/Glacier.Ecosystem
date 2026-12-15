@@ -2,11 +2,11 @@
 
 ![End-to-End Data Science Pipeline](assets/uc02_data_science.jpg)
 
-**Packages:** [`Glacier.Scrape`](https://github.com/ian-cowley/Glacier.Scrape), [`Glacier.Polaris`](https://github.com/ian-cowley/Glacier.Polaris), [`Glacier.Sql`](https://github.com/ian-cowley/Glacier.Sql), [`Glacier.Sci`](https://github.com/ian-cowley/Glacier.Sci), [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot), [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook)
+**Packages:** [`Glacier.Scrape`](https://github.com/ian-cowley/Glacier.Scrape) (`2.0.0`), [`Glacier.Formats`](https://github.com/ian-cowley/Glacier.Formats) (`2.0.0`), [`Glacier.Polaris`](https://github.com/ian-cowley/Glacier.Polaris), [`Glacier.Sql`](https://github.com/ian-cowley/Glacier.Sql) (`2.0.0`), [`Glacier.Sci`](https://github.com/ian-cowley/Glacier.Sci), [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot) (`2.0.0`), [`Glacier.Notebook`](https://github.com/ian-cowley/Glacier.Notebook) (`2.0.0`)
 
 ## Problem Solved
 
-Analysts routinely combine Scrapy or BeautifulSoup, Pandas, DuckDB, SciPy, Matplotlib, and Jupyter across separate Python virtual environments. This blueprint runs the full loop inside pure C# `.NET 10` and `Glacier.Notebook`.
+Analysts routinely combine Scrapy or BeautifulSoup, PyArrow, Pandas, DuckDB, SciPy, Matplotlib, and Jupyter across separate Python virtual environments. This blueprint runs the full loop inside pure C# `.NET 10` and `Glacier.Notebook 2.0.0`.
 
 ## Data Pipeline
 
@@ -22,11 +22,11 @@ Analysts routinely combine Scrapy or BeautifulSoup, Pandas, DuckDB, SciPy, Matpl
   'fontFamily': 'Inter, Segoe UI, sans-serif'
 }}}%%
 flowchart LR
-    Web["HTML & Tables\nGlacier.Scrape"] -->|"0 B Tokenizer"| DF["Columnar DataFrame\nGlacier.Polaris"]
-    DF -->|"T-SQL Joins"| Sql["Query Engine\nGlacier.Sql"]
+    Web["HTML, Sitemaps & Markdown\nGlacier.Scrape 2.0"] -->|"0 B Tokenizer"| DF["Columnar DataFrame & Parquet v2\nGlacier.Polaris & Formats 2.0"]
+    DF -->|"CTEs & Window Funcs"| Sql["Query Engine\nGlacier.Sql 2.0"]
     Sql -->|"Contiguous Spans"| Sci["FFT, Filters & Stats\nGlacier.Sci"]
-    Sci -->|"LTTB"| Plot["SVG & 60 FPS Plots\nGlacier.Plot"]
-    Plot -->|"Inline Display()"| NB["Interactive Cells\nGlacier.Notebook"]
+    Sci -->|"LTTB / OHLC / 3D"| Plot["GPU & SVG Charts\nGlacier.Plot 2.0"]
+    Plot -->|"Reactive DAG & Widgets"| NB["Interactive Cells\nGlacier.Notebook 2.0"]
 
     style Web fill:#181a20,stroke:#10b981,color:#e5e7eb
     style DF fill:#181a20,stroke:#10b981,color:#e5e7eb
@@ -38,10 +38,10 @@ flowchart LR
 
 ## Integration Steps
 
-1. Extract structured tables from HTML with `Glacier.Scrape` (`CompactHtmlDocument` + `StructuredExtractor`).
-2. Load rows into `Glacier.Polaris` and run aggregations or joins with `Glacier.Sql`.
+1. Extract structured tables and clean Markdown from HTML or SPAs with `Glacier.Scrape 2.0.0` (`CompactHtmlDocument`, `StructuredExtractor`, `ContentExtractor`, `HtmlToMarkdownConverter`, `SitemapParser`).
+2. Load rows into `Glacier.Polaris` (or read/write Parquet v2 and standard `ARROW1` IPC via `Glacier.Formats 2.0.0`) and run `WITH` CTEs, window functions, and range joins with `Glacier.Sql 2.0.0`.
 3. Pass contiguous `double` spans straight to `Glacier.Sci` for Butterworth filtering, FFT, Welch PSD, and hypothesis testing.
-4. Render inline SVG charts in `Glacier.Notebook` via `Glacier.Plot` and `Display(...)`.
+4. Render inline SVG, PNG, JPEG, or WebP charts (`SignalPlot`, `OhlcPlot`, `ContourPlot`, `Surface3DPlot`) in `Glacier.Notebook 2.0.0` with Reactive DAG cascades, Roslyn IntelliSense, and two-way `Slider`/`Dropdown` widgets.
 
 ## Minimal C# Blueprint
 

@@ -10,7 +10,7 @@ Track 3 covers the systems-engineering layer of the Glacier stack: eliminating G
 
 - Working C# familiarity (`Span<T>`, `Memory<T>`, `IDisposable`, and `using` scopes)
 - `.NET 10` SDK on Windows 11 or Linux (x64 `AVX-512` / `AVX2` or ARM64 `AdvSimd`)
-- Discrete GPU optional — CPU SIMD fallback executes every module locally, while `Glacier.Gpu` and `Glacier.Inference` auto-detect installed CUDA, Direct3D 12, Vulkan, or AMD HIP drivers
+- Discrete GPU optional — CPU SIMD fallback executes every module locally, while `Glacier.Gpu` (`2.0.0`) and `Glacier.Inference` auto-detect installed CUDA, Direct3D 12, Vulkan 1.3, or AMD ROCm/HIP COv5 drivers
 - BenchmarkDotNet and xUnit basics for `-c Release` microbenchmarks and steady-state allocation probes
 
 ## What You Will Build & Verify
@@ -56,10 +56,10 @@ flowchart LR
 
 | Module | Topic | Packages & Demos Covered | Interactive Lab |
 | :--- | :--- | :--- | :--- |
-| **[Module 1: `Span<T>` Arenas & Steady-State `0 B` Hot Paths](track-03/module-01.md)** | Caller-owned spans, `stackalloc`, `ArrayPool<T>.Shared`, post-JIT `GC.GetAllocatedBytesForCurrentThread()` probes | `Glacier.Sci`, `Glacier.Vision`, `Glacier.Sci.Demo` | — |
-| **[Module 2: `Vector512<T>` / `Vector256<T>` SIMD Kernels & Tail Parity](track-03/module-02.md)** | `SimdOps.cs` dispatch, `ColorConverter.cs` cascading narrowing, scalar tail tests (`n = 0, 1, 3, 7, 17, 4096`) | `Glacier.Sci`, `Glacier.Vision` | — |
-| **[Module 3: Reverse-Mode Autograd, Quantization & In-VRAM LoRA](track-03/module-03.md)** | `AutogradTape`, Hadamard + `Q8_0`/`Q4_K`, `GgufLoraModel`, `GgufMerger`, `.safetensors`/ONNX export | `Glacier.Tensor`, `Glacier.Quant`, `Glacier.Tune` (+ `.Demo`s) | [`Lab 06`](labs/06_tensor_and_simd_gpu_lab.glnb) |
-| **[Module 4: PagedAttention Serving, Bare-Metal GPU & Distributed Clusters](track-03/module-04.md)** | `Glacier.Gpu` driver probes, `Glacier.Compute` SSA/arenas, `PagedBlockPool`, `27:21` split & `64 B` wire framing | `Glacier.Gpu`, `Glacier.Compute`, `Glacier.Inference`, `Glacier.Cluster` | [`Lab 08`](labs/08_inference_and_serve_lab.glnb) |
+| **[Module 1: `Span<T>` Arenas & Steady-State `0 B` Hot Paths](track-03/module-01.md)** | Caller-owned spans, `stackalloc`, `ArrayPool<T>.Shared`, post-JIT `GC.GetAllocatedBytesForCurrentThread()` probes | `Glacier.Sci`, `Glacier.Vision` (`2.0.0`), `Glacier.Sci.Demo` | — |
+| **[Module 2: `Vector512<T>` / `Vector256<T>` SIMD Kernels & Tail Parity](track-03/module-02.md)** | `SimdOps.cs` dispatch, `ColorConverter.cs` cascading narrowing, scalar tail tests (`n = 0, 1, 3, 7, 17, 4096`) | `Glacier.Sci`, `Glacier.Vision` (`2.0.0`) | — |
+| **[Module 3: Reverse-Mode Autograd, FlashAttention, AMP & Quantization](track-03/module-03.md)** | `AutogradTape`, `FlashAttentionKernels`, `Half`/`BFloat16` GEMM, `CheckpointScope`, `Data` AMP/FSDP, `Onnx 2.0`, `Q8_0`/`Q4_K`, LoRA | `Glacier.Tensor` (`2.0.0`), `Glacier.Data` (`2.0.0`), `Glacier.Onnx` (`2.0.0`), `Glacier.Quant`, `Glacier.Tune` | [`Lab 06`](labs/06_tensor_and_simd_gpu_lab.glnb) |
+| **[Module 4: PagedAttention Serving, Unified GPU Fabric & Clusters](track-03/module-04.md)** | `GpuBuffer<T>` (`CUDA`/`HIP COv5`/`Vulkan`/`D3D12`), `DeviceSync`, `HsacoBundle`, `Glacier.Compute`, `PagedBlockPool`, `27:21` split & `64 B` wire framing | `Glacier.Gpu` (`2.0.0`), `Glacier.Compute`, `Glacier.Inference`, `Glacier.Cluster` | [`Lab 08`](labs/08_inference_and_serve_lab.glnb) |
 
 ---
 
@@ -81,6 +81,7 @@ Verify the offline demos supporting Modules 1, 3, and 4 directly from the worksp
 ```powershell
 dotnet run -c Release -p:NuGetAudit=false --project Glacier.Sci/samples/Glacier.Sci.Demo/Glacier.Sci.Demo.csproj
 dotnet run -c Release -p:NuGetAudit=false --project Glacier.Tensor/samples/Glacier.Tensor.Demo/Glacier.Tensor.Demo.csproj
+dotnet run -c Release -p:NuGetAudit=false --project Glacier.Data/samples/Glacier.Data.Demo/Glacier.Data.Demo.csproj
 dotnet run -c Release -p:NuGetAudit=false --project Glacier.Quant/samples/Glacier.Quant.Demo/Glacier.Quant.Demo.csproj
 dotnet run -c Release -p:NuGetAudit=false --project Glacier.Gpu/samples/Glacier.Gpu.Demo/Glacier.Gpu.Demo.csproj
 dotnet run -c Release -p:NuGetAudit=false --project Glacier.Inference/samples/Glacier.Inference.Demo/Glacier.Inference.Demo.csproj

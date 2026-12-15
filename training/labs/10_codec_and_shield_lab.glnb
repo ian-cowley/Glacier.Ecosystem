@@ -1,12 +1,14 @@
 {
   "Id": "lab10codecshield10",
   "Title": "Lab 10: Glacier.Codec Crypto & Glacier.Shield PQC Audit",
-  "FormatVersion": "1.0",
+  "FormatVersion": "2.0",
+  "ExecutionMode": "ReactiveDag",
   "CreatedUtc": "2026-12-13T08:35:00Z",
-  "ModifiedUtc": "2026-12-13T11:35:00Z",
+  "ModifiedUtc": "2026-12-15T12:45:00Z",
   "Metadata": {
     "track": "Track 4 - Module 4 & Security",
-    "author": "Glacier Software"
+    "author": "Glacier Software",
+    "ecosystem": "Glacier v2.0.0"
   },
   "Cells": [
     {

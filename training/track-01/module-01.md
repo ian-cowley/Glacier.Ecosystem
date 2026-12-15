@@ -1,7 +1,7 @@
 # Module 1: DataFrames & Embedded SQL
 
 **Track:** [Track 1: Python to Glacier](../track_01_python_to_glacier.md) · **Module:** 1 of 4 · **Estimated Time:** 60–90 minutes  
-**Packages:** [`Glacier.Polaris`](https://github.com/ian-cowley/Glacier.Polaris), [`Glacier.Sql`](https://github.com/ian-cowley/Glacier.Sql), [`Glacier.Formats`](https://github.com/ian-cowley/Glacier.Formats)  
+**Packages:** [`Glacier.Polaris`](https://github.com/ian-cowley/Glacier.Polaris), [`Glacier.Sql`](https://github.com/ian-cowley/Glacier.Sql) (`v2.0.0`), [`Glacier.Formats`](https://github.com/ian-cowley/Glacier.Formats) (`v2.0.0`)  
 **Companion Lab & Demos:** [`labs/01_polaris_and_sql_lab.glnb`](../labs/01_polaris_and_sql_lab.glnb) · `Glacier.Sql/samples/Glacier.Sql.Demo` · `Glacier.Formats/samples/Glacier.Formats.Demo`
 
 ---
@@ -10,7 +10,7 @@
 
 In Python, analytical teams frequently load CSV or Parquet files with Pandas or Polars, register the DataFrame inside DuckDB or SQLite to run SQL joins, and serialize results back to disk across Arrow or Pickle. Every boundary between Python objects, native C extensions, and SQL engines copies buffers or forces boxing overhead.
 
-`Glacier.Polaris`, `Glacier.Sql`, and `Glacier.Formats` collapse those three layers into one `.NET 10` process. Columns live in 64-byte aligned unmanaged slabs (`NativeMemoryOwner<T>`), SQL queries compile into vectorized `LazyFrame` plans instead of row-by-row iterators, and Parquet or Compact Columnar IPC v1 serialization runs in pure C# with Native AOT compatibility.
+`Glacier.Polaris`, `Glacier.Sql 2.0.0`, and `Glacier.Formats 2.0.0` collapse those three layers into one `.NET 10` process. Columns live in 64-byte aligned unmanaged slabs (`NativeMemoryOwner<T>`), `Glacier.Sql 2.0.0` compiles analytical T-SQL (`WITH [RECURSIVE]` CTEs, window functions, `UNION`/`INTERSECT`/`EXCEPT`, range joins, direct Parquet/CSV/IPC queries, and prepared statements) into vectorized `LazyFrame` plans, and `Glacier.Formats 2.0.0` handles Parquet v1 & v2 (`DATA_PAGE_V2`, `Zstd`, `LZ4_RAW`, Bloom filters), standard Apache Arrow FlatBuffers IPC (`ARROW1`), and Compact Columnar IPC v2 in pure C# with Native AOT compatibility.
 
 ---
 
@@ -30,12 +30,12 @@ Instead of storing boxed `object[]` rows, `Glacier.Polaris` stores each column i
   'fontFamily': 'Inter, Segoe UI, sans-serif'
 }}}%%
 flowchart LR
-    Csv["CSV / Parquet / Memory\n(ISeries Columns)"] --> Lazy["Polaris LazyFrame\n(QueryOptimizer Pushdown)"]
-    Sql["T-SQL Query\n(SqlLexer -> TSqlParser)"] --> Plan["QueryPlanner\n(View & Join Alignment)"]
+    Csv["CSV / Parquet v2 / ARROW1\n(ISeries Columns)"] --> Lazy["Polaris LazyFrame\n(QueryOptimizer Pushdown)"]
+    Sql["T-SQL 2.0 Query\n(CTEs, Windows, Set Ops, Params)"] --> Plan["Cost-Based QueryPlanner\n(View & Join Reordering)"]
     Plan --> Lazy
     Lazy --> Simd["AVX-512 / AVX2 Kernels\n(Filter, Radix Sort, Hash GroupBy)"]
     Simd --> Store["TableBufferPool + glacier.wal\n(CRC32 + Atomic .ipc)"]
-    Store --> Formats["Glacier.Formats\n(Parquet v1 Snappy & Compact IPC v1)"]
+    Store --> Formats["Glacier.Formats 2.0\n(Parquet v2 Zstd/Bloom & ARROW1 / Compact IPC v2)"]
 ```
 
 ---
@@ -119,9 +119,11 @@ Glacier.Sql Demo — 3 grouped regions:
   North    | Orders=2 | Total=214.75
 ```
 
-### Step C: Serializing with `Glacier.Formats` (`Glacier.Formats.Demo`)
+### Step C: Analytical SQL (`Glacier.Sql 2.0.0`) & Parquet v2 / Arrow IPC (`Glacier.Formats 2.0.0`)
 
-For external tools (DuckDB, PyArrow, Spark), export via Snappy-compressed Parquet v1 (`ParquetWriter.WriteToBytes`). For ultra-fast in-process or local Glacier IPC, stream via `ArrowStreamWriter`:
+`Glacier.Sql 2.0.0` adds `WITH [RECURSIVE]` CTEs, window functions (`OVER (PARTITION BY ... ORDER BY ... ROWS/RANGE BETWEEN ...)`), `UNION`/`INTERSECT`/`EXCEPT`, range joins, direct queries over `'path.parquet'` / `'path.csv'` / `'path.ipc'`, and `SqlEngine.Prepare(sql)` parameterized statements (`17.89 us` prepared execution and `140.24 us` partitioned running sum on 200 rows in Release benchmarks).
+
+For external tools (DuckDB, PyArrow, Spark), export Parquet v1 or Parquet v2 (`DATA_PAGE_V2`, `Zstd`, `DELTA_BINARY_PACKED`, `BYTE_STREAM_SPLIT`, `ColumnIndex`/`OffsetIndex`, Split Block `ParquetBloomFilter` via `XxHash64`), or standard Apache Arrow FlatBuffers IPC (`ApacheArrowIpcWriter` `ARROW1` files with `Zstd`/`LZ4_FRAME` `BodyCompression`, `10.858 ms` write / `3.043 ms` read for `100k` rows). For fast intra-Glacier transport, use `ArrowStreamWriter` (Compact IPC v1/v2, `0.027 ms` write / `0.131 ms` read for `100k` rows):
 
 ```powershell
 dotnet run --project Glacier.Formats/samples/Glacier.Formats.Demo/Glacier.Formats.Demo.csproj -c Release
@@ -138,7 +140,7 @@ Compact IPC v1: 192 B, 2 cols, 4 rows verified exact.
 
 ## 4. Common Pitfalls & Debugging
 
-1. **Expecting Glacier IPC v1 to open in PyArrow:** Glacier Compact Columnar IPC v1 uses a compact `8B` prefix + `16B` message header + `36B` column descriptors rather than Apache Arrow FlatBuffers. Use `ParquetWriter` / `WriteParquet` whenever interchanging files with Python or DuckDB.
+1. **Confusing Glacier Compact IPC with standard Apache Arrow FlatBuffers (`ARROW1`):** `ArrowStreamWriter` emits Glacier Compact Columnar IPC (`GARR`), whereas `ApacheArrowIpcWriter` emits standard Apache Arrow FlatBuffers streams and `ARROW1` random-access files for PyArrow and `Apache.Arrow` interop. Use `ParquetWriter` or `ApacheArrowIpcWriter` whenever interchanging files outside Glacier.
 2. **Leaking unmanaged columns inside loops:** Creating temporary `DataFrame` or `ISeries` objects inside a tight batch loop without `using` holds unmanaged `NativeMemoryOwner<T>` slabs until finalization. Always wrap short-lived `DataFrame` results in `using`.
 3. **Printing `res.DataFrame` directly with `Console.WriteLine`:** `DataFrame` does not override `ToString()` with a formatted grid; inspect values with `res.DataFrame.ToDictionary()`, `GetColumn(name)`, or `Display(df)` inside `Glacier.Notebook`.
 4. **Skipping `catalog.Checkpoint()` after heavy `INSERT`/`UPDATE` batches:** Uncheckpointed writes remain durable in `glacier.wal`, but startup replay grows until `Checkpoint()` flushes dirty `CommittedSnapshot` buffers to atomic `.ipc` files and truncates the WAL.
@@ -225,10 +227,10 @@ finally
 `QueryOptimizer` runs `PredicatePushdownVisitor` and `ProjectionPushdownVisitor` over the logical plan before scanning, skipping unneeded columns at the reader and filtering early rather than materializing full intermediate columns.
 </details>
 
-2. When should you export a `DataFrame` with `ParquetWriter` vs. `ArrowStreamWriter` (Glacier Compact IPC v1)?
+2. When should you export a `DataFrame` with `ParquetWriter` / `ApacheArrowIpcWriter` vs. `ArrowStreamWriter`?
 <details>
 <summary>Answer</summary>
-Use `ParquetWriter` (`WriteParquet`) for cross-tool compatibility with Python, PyArrow, or DuckDB. Use `ArrowStreamWriter` (Compact IPC v1) for fast intra-Glacier checkpoints and process-local IPC where external FlatBuffers framing is not required.
+Use `ParquetWriter` (v1 or v2 with `Zstd`/`Bloom` pruning) or `ApacheArrowIpcWriter` (`ARROW1` FlatBuffers) for cross-tool compatibility with Python, PyArrow, or DuckDB. Use `ArrowStreamWriter` (Compact IPC v1/v2) for fast intra-Glacier checkpoints and process-local IPC where external FlatBuffers framing is not required.
 </details>
 
 3. What protects committed `Glacier.Sql` mutations between checkpoints if the process crashes mid-write?

@@ -13,11 +13,12 @@ Repositories organize knowledge across the four Diátaxis quadrants plus an Arc4
 
 ---
 
-## 2. Zero-Allocation & Native AOT Verification
+## 2. Zero-Allocation, Native AOT & Honest Hardware Gates
 
-Hot-path libraries (`Glacier.Sci`, `Glacier.Vision`, `Glacier.Scrape`, `Glacier.Polaris`, `Glacier.Tensor`, `Glacier.Codec`) verify two invariants in automated Release tests:
-1. **Zero Warnings & AOT Safety:** `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` and `<IsAotCompatible>true</IsAotCompatible>`.
+Hot-path libraries (`Glacier.Sci`, `Glacier.Vision`, `Glacier.Scrape`, `Glacier.Polaris`, `Glacier.Tensor`, `Glacier.Onnx`, `Glacier.Formats`, `Glacier.Vector`, `Glacier.Gpu`, `Glacier.Codec`) verify three invariants in automated Release tests:
+1. **Zero Warnings & AOT/Trim Analyzers:** `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`, `<IsAotCompatible>true</IsAotCompatible>`, `<EnableTrimAnalyzer>true</EnableTrimAnalyzer>`, and `<EnableAotAnalyzer>true</EnableAotAnalyzer>` (`0` `IL2xxx`/`IL3xxx` warnings across `v2.0.0` packages).
 2. **Measured `0 B` Steady State:** Warm up once, then wrap iterations inside `GC.GetAllocatedBytesForCurrentThread()` and assert `0L` bytes allocated on the managed heap.
+3. **Honest Hardware Gating:** Explicit GPU targets (`GpuTarget.Nvidia`, `GpuTarget.Amd`, `GpuTarget.Vulkan`, `GpuTarget.DualGpu`, and Apple `MetalComputeEngine` / `MetalSwapchain` / `MetalMobileSwapchain`) throw `PlatformNotSupportedException` when requested hardware is absent instead of spoofing CPU fallback. GPU hardware tests carry `[Trait("Hardware", "Gpu")]` so CI workflows filter `--filter "Hardware!=Gpu"` cleanly.
 
 ---
 
