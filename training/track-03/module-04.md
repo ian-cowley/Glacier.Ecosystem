@@ -62,23 +62,27 @@ using var pool = new DeviceMemoryPool(buddyArenaBytes: 16 * 1024 * 1024);
 using ArenaLease arena = plan.MemoryPlan.BindArena(pool);
 ```
 
-And in `Glacier.Gpu 2.0.0`, `GpuEngineFactory.CreateOptimalEngine()` + `GpuBuffer<T>` + `DeviceSync` run across CUDA, AMD HIP, Vulkan, D3D12, or explicit CPU fallback, while explicit hardware targets throw `PlatformNotSupportedException` when requested hardware is absent:
+And in `Glacier.Gpu 2.0.0`, `GpuEngineFactory.CreateOptimalEngine()` + `GpuBuffer<T>` + `DeviceSync` probe CUDA, AMD HIP, D3D12, and Vulkan, throwing `PlatformNotSupportedException` honestly when no bare-metal GPU is present (or returning `null` from `TryCreateVulkanEngine()` / `TryCreateD3D12Engine()`):
 
 ```csharp
 using Glacier.Gpu.Common;
 using Glacier.Gpu.Engines;
 using Glacier.Gpu.Factory;
 
-using IGpuEngine gpuEngine = GpuEngineFactory.CreateOptimalEngine();
-GpuMemoryCapabilities caps = GpuMemoryCapabilities.FromEngine(gpuEngine);
-Console.WriteLine($"Engine={gpuEngine.DeviceInfo.DeviceName}, ZeroCopyHost={caps.HasZeroCopyHostAccess}");
-
-if (gpuEngine.DeviceInfo.DeviceType != GpuDeviceType.CpuFallback)
+try
 {
+    using IGpuEngine gpuEngine = GpuEngineFactory.CreateOptimalEngine();
+    GpuMemoryCapabilities caps = GpuMemoryCapabilities.FromEngine(gpuEngine);
+    Console.WriteLine($"Engine={gpuEngine.DeviceInfo.DeviceName}, ZeroCopyHost={caps.HasZeroCopyHostAccess}");
+
     using var host = PinnedHostBuffer<float>.AllocateOptimal(gpuEngine, 1024);
     host.Span.Fill(1.0f);
     using var gpuBuf = GpuBuffer<float>.Allocate(gpuEngine, host.ReadOnlySpan);
     DeviceSync.WaitForBuffer(gpuBuf);
+}
+catch (PlatformNotSupportedException ex)
+{
+    Console.WriteLine($"No bare-metal GPU detected (honest hardware gate): {ex.Message}");
 }
 ```
 

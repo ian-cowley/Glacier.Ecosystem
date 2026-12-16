@@ -100,7 +100,7 @@ Console.WriteLine(writer.WrittenSpan.ToString());
 
 ### Pairing Filtered Vector Search (`Glacier.Vector 2.0.0`) With `BundleContext`
 
-In `Glacier.Vector 2.0.0`, `VamanaVectorIndex` supports metadata filtering (`SearchFiltered`) and tombstone cleanup (`SoftDelete` + `Compact()`) before passing matched IDs directly into `CompactingBundleBuilder` alongside CSR paths:
+In `Glacier.Vector 2.0.0`, `VamanaVectorIndex` supports metadata filtering (`SearchFiltered`) and tombstone cleanup (`Delete` + `Compact()`) before passing matched IDs directly into `CompactingBundleBuilder` alongside CSR paths:
 
 ```csharp
 using Glacier.Vector.Core;
@@ -111,13 +111,13 @@ using var vecStore = new InMemoryVectorStorage(dimensions: 64);
 using var vamana = new VamanaVectorIndex(vecStore, maxDegree: 16, buildBeamWidth: 32);
 float[] v0 = new float[64]; v0[0] = 1.0f;
 float[] v1 = new float[64]; v1[0] = 0.9f; v1[1] = 0.1f;
-vamana.Add(0, v0);
-vamana.Add(1, v1);
+int id0 = vamana.Add(v0, "doc0");
+int id1 = vamana.Add(v1, "doc1");
 
-// Retract stale document 0 without rebuilding the whole graph
-vamana.Delete(0);
+// Retract stale document id0 without rebuilding the whole graph
+vamana.Delete(id0);
 Span<SearchResult> hits = stackalloc SearchResult[2];
-int found = vamana.Search(v0, hits, searchBeamWidth: 16);
+int found = vamana.Search(v0, hits, beamWidth: 16);
 Console.WriteLine($"Active Vamana hit after tombstone: ID={hits[0].Id}, count={found}");
 ```
 

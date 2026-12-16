@@ -66,7 +66,7 @@ ParquetWriter.WriteFile("shard_0.parquet", df.ToArrowRecordBatch(), new ParquetW
     WritePageIndex = true
 });
 
-ParquetReadResult filtered = ParquetReader.ReadFile("shard_0.parquet", new ParquetReadOptions
+ArrowRecordBatch filtered = ParquetReader.ReadFile("shard_0.parquet", new ParquetReadOptions
 {
     Columns = ["x0", "y"],
     Predicate = ParquetPredicate.Eq("split", ParquetValue.FromString("train"))
@@ -124,7 +124,7 @@ dotnet run -c Release -p:NuGetAudit=false --project Glacier.Game/samples/Glacier
 
 ## 5. Hands-On Exercise
 
-Open [Lab 12](../labs/12_formats_v2_and_data_loader_lab.glnb) and [Lab 14](../labs/14_game_v2_ecs_physics_and_graphics_lab.glnb), or combine both packages: write `100` ECS `Position2D` records out to an in-memory `Parquet v2` byte buffer (`ParquetWriter.WriteToBytes`) and read back only the `x` column via `ParquetReader.ReadFromBytes(..., new ParquetReadOptions { Columns = ["x"] })`.
+Open [Lab 12](../labs/12_formats_v2_and_data_loader_lab.glnb) and [Lab 14](../labs/14_game_v2_ecs_physics_and_graphics_lab.glnb), or combine both packages: write `100` ECS `Position2D` records out to an in-memory `Parquet v2` byte buffer (`ParquetWriter.WriteToBytes`) and read back only the `x` column via `ParquetReader.ReadBytes(..., new ParquetReadOptions { Columns = ["x"] })`.
 
 <details>
 <summary>Worked Solution</summary>
@@ -156,8 +156,8 @@ byte[] pqBytes = ParquetWriter.WriteToBytes(df.ToArrowRecordBatch(), new Parquet
     PageVersion = ParquetPageVersion.V2
 });
 
-ParquetReadResult read = ParquetReader.ReadFromBytes(pqBytes, new ParquetReadOptions { Columns = ["x"] });
-Console.WriteLine($"Parquet v2 bytes={pqBytes.Length}, projectedCols={read.Batches[0].ColumnCount}, rows={read.Batches[0].RowCount}");
+ArrowRecordBatch read = ParquetReader.ReadBytes(pqBytes, new ParquetReadOptions { Columns = ["x"] });
+Console.WriteLine($"Parquet v2 bytes={pqBytes.Length}, projectedCols={read.ColumnCount}, rows={read.RowCount}");
 ```
 
 </details>
