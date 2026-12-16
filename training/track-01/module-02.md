@@ -1,16 +1,16 @@
 # Module 2: Signal Processing, FFT & Statistics
 
 **Track:** [Track 1: Python to Glacier](../track_01_python_to_glacier.md) · **Module:** 2 of 4 · **Estimated Time:** 60–90 minutes  
-**Packages:** [`Glacier.Sci`](https://github.com/ian-cowley/Glacier.Sci) (`Glacier.Sci.Signal`, `Glacier.Sci.Stats`)  
+**Packages:** [`Glacier.Sci`](https://github.com/ian-cowley/Glacier.Sci) (`Glacier.Sci.Signal`, `Glacier.Sci.Stats`), [`Glacier.Plot`](https://github.com/ian-cowley/Glacier.Plot) (`v2.0.0`), [`Glacier.Formats`](https://github.com/ian-cowley/Glacier.Formats) (`v2.0.0`)  
 **Companion Lab & Demo:** [`labs/02_sci_fft_and_stats_lab.glnb`](../labs/02_sci_fft_and_stats_lab.glnb) · `Glacier.Sci/samples/Glacier.Sci.Demo`
 
 ---
 
 ## 1. Why This Matters
 
-In Python, filtering sensor telemetry and running spectral analysis means calling `scipy.signal.butter`, `scipy.signal.filtfilt`, `numpy.fft.fft`, and `scipy.stats.ttest_ind`. Each call allocates new NumPy `ndarray` buffers on the heap, crosses CPython FFI wrappers, and triggers unpredictable garbage collection pauses in real-time loops.
+In Python, filtering sensor telemetry and running spectral analysis means calling `scipy.signal.butter`, `scipy.signal.filtfilt`, `numpy.fft.fft`, and `scipy.stats.ttest_ind`. Each call allocates new NumPy `ndarray` buffers on the heap, crosses CPython FFI wrappers, and gives the garbage collector plenty of excuses to pause right in the middle of a real-time loop.
 
-`Glacier.Sci` implements those numerical routines directly in pure C# over caller-owned `Span<double>` buffers. Power-of-2 Radix-2 FFTs, SIMD descriptive statistics, Butterworth biquad filtering (`FiltFilt`), and sparse matrix-vector multiplies hit `0 B` steady-state heap allocation while matching IEEE-754 double-precision reference values.
+`Glacier.Sci` implements those numerical routines directly in pure C# over caller-owned `Span<double>` buffers. Power-of-2 Radix-2 FFTs, SIMD descriptive statistics, Butterworth biquad filtering (`FiltFilt`), and sparse matrix-vector multiplies hit `0 B` steady-state heap allocation while matching IEEE-754 double-precision reference values. Paired with `Glacier.Plot 2.0.0` (`SignalPlot.UpdateData`, `Figure.Version`, LTTB GPU/SIMD decimation) and `Glacier.Formats 2.0.0`, filtered waveforms go straight to SVG/WebP charts or Parquet v2 archives without leaving unmanaged memory.
 
 ---
 
@@ -101,7 +101,28 @@ double[] treated = [6.1, 6.4, 5.9, 6.2, 6.3, 6.0];
 HypothesisTestResult welch = HypothesisTests.WelchTTest(control, treated);
 ```
 
-### Step C: Proving `0 B` Steady-State Allocation (`Glacier.Sci.Demo`)
+### Step C: Streaming Live Spectra Into `Glacier.Plot 2.0.0` (`SignalPlot.UpdateData` + `Figure.Version`)
+
+Instead of rebuilding a Matplotlib figure on every sensor frame, `Glacier.Plot 2.0.0` updates `SignalPlot` in place (`UpdateData(ReadOnlySpan<float>)`) and increments `Figure.Version` monotonically so UI shells only re-render when data actually changed:
+
+```csharp
+using Glacier.Plot.Core;
+using Glacier.Plot.Figures;
+using Glacier.Plot.Plottables;
+
+float[] magF32 = new float[mag.Length];
+for (int k = 0; k < mag.Length; k++) magF32[k] = (float)mag[k];
+
+using var fig = new Figure { Title = "Filtered Spectrum", Theme = PlotTheme.Dark };
+SignalPlot signal = fig.PlotSignal(magF32, xStart: 0f, xStep: (float)(fs / n), label: "Magnitude", color: Colors.Cyan);
+long v1 = fig.Version;
+
+// Next sensor frame reuses magF32 in place without allocating a new Plottable
+signal.UpdateData(magF32.AsSpan(), xStart: 0f, xStep: (float)(fs / n));
+Console.WriteLine($"Plot version advanced: {v1} -> {fig.Version}");
+```
+
+### Step D: Proving `0 B` Steady-State Allocation (`Glacier.Sci.Demo`)
 
 In `Glacier.Sci.Demo`, calling `DigitalFilters.FiltFilt`, `DescriptiveStats.Mean`, `DescriptiveStats.StdDev`, and `Fft.Forward` once warms up TieredPGO and `ArrayPool<double>.Shared`. Measuring `GC.GetAllocatedBytesForCurrentThread()` on subsequent calls confirms zero managed allocation:
 

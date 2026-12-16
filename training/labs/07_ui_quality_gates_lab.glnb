@@ -14,7 +14,7 @@
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 07: Retained UI Layout & Automated Chrome Quality Audits\n\nGlacier UI applications adhere to the 6-Pillar Testing Gold Standard: Cobertura coverage, unit/boundary checks, headless UI component tests (`bunit` / `[AvaloniaFact]`), automated chrome/mojibake/brand-token audits, live Playwright CDP verification, and secret hygiene.\n\n## Step 1: Compose a Virtualized 100k-Row `Glacier.Desktop 2.0.0` Layout\n\n`VirtualDataGrid` binds straight to a `Glacier.Polaris` `DataFrame` via `PolarisGridBridge` without cloning row models onto the managed heap, supporting zero-copy index sorting and interactive column resizing.",
+      "Source": "# Lab 07: Retained UI Layout & Automated Chrome Quality Audits\n\nNothing says \"shipped on Friday afternoon\" quite like a stray `???` label inside a secondary modal or Tailwind blue `#3b82f6` leaking into an obsidian dark theme. Glacier UI applications guard against both through the 6-Pillar Testing Gold Standard: Cobertura coverage, unit/boundary checks, headless UI component tests (`bunit` / `[AvaloniaFact]`), automated chrome/mojibake/brand-token audits, live Playwright CDP verification, and secret hygiene.\n\n## Step 1: Compose a Virtualized 100k-Row `Glacier.Desktop 2.0.0` Layout\n\n`VirtualDataGrid` binds straight to a `Glacier.Polaris` `DataFrame` via `PolarisGridBridge` without cloning row models onto the managed heap, supporting zero-copy index sorting and interactive column resizing.",
       "Metadata": {}
     },
     {

@@ -14,7 +14,7 @@
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 10: Span Cryptography, Hybrid PQC KEMs & Read-Only Readiness Audits\n\nPost-quantum security requires both forward-compatible primitives (`ML-KEM`, `ML-DSA`, `SLH-DSA`, `AES-256-GCM`) and visibility into where legacy algorithms (`MD5`, `SHA-1`, `RSA < 2048`, classical-only TLS KEX) still linger. In this lab, you run `0 B` span crypto with `Glacier.Codec` and execute a strictly read-only audit with `Glacier.Shield`.\n\n## Step 1: Run `Aes256Gcm`, `Blake3Hasher`, `Lz4Codec`, and Hybrid `MlKem1024Hqc256`\n\nEvery buffer stays on the stack (`stackalloc`) across encryption, hashing, and compression.",
+      "Source": "# Lab 10: Span Cryptography, Hybrid PQC KEMs & Read-Only Readiness Audits\n\nPost-quantum security requires both forward-compatible primitives (`ML-KEM`, `ML-DSA`, `SLH-DSA`, `AES-256-GCM`) and an honest inventory of where legacy `TLSv1.0` or `MD5` configs are still quietly hiding in `/etc`. In this lab, you run `0 B` span crypto with `Glacier.Codec` and execute a strictly read-only audit with `Glacier.Shield`.\n\n## Step 1: Run `Aes256Gcm`, `Blake3Hasher`, `Lz4Codec`, and Hybrid `MlKem1024Hqc256`\n\nEvery buffer stays on the stack (`stackalloc`) across encryption, hashing, and compression.",
       "Metadata": {}
     },
     {

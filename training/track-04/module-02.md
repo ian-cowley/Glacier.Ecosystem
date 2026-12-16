@@ -10,9 +10,9 @@
 
 ## 1. Why This Matters
 
-Clicking through desktop windows manually misses regressions whenever a refactor breaks a binding, loses focus, or leaks state between tabs. Yet launching a full WebView2 or native OS display window for every unit test makes CI slow and flaky on headless Linux agents.
+Clicking through desktop windows by hand misses regressions the moment a refactor breaks a binding, loses focus, or leaks state between tabs. Yet spinning up a full WebView2 window for every single unit test makes CI slow enough to brew coffee between assertions.
 
-Glacier bridges that gap with Pillar 3 of its 6-Pillar UI Testing standard: fast, deterministic **in-process headless UI testing**. Blazor components mount directly inside `bunit` (`TestContext`), Avalonia windows mount under `[AvaloniaFact]` (`Avalonia.Headless.XUnit`), and `Glacier.Desktop` trees render into `HeadlessWindowRenderer` without requiring a physical monitor.
+Glacier bridges that gap with Pillar 3 of its 6-Pillar UI Testing standard: fast, deterministic **in-process headless UI testing**. Blazor components mount directly inside `bunit` (`TestContext`), Avalonia windows mount under `[AvaloniaFact]` (`Avalonia.Headless.XUnit`), `Glacier.Desktop 2.0.0` trees render into `HeadlessWindowRenderer`, and `Glacier.Mobile 2.0.0` trees render into `HeadlessCompositor` (`HeadlessSwapchain`) without requiring a physical display.
 
 ---
 
@@ -119,6 +119,8 @@ var root = new DockPanel();
 root.Add(status, DockPosition.Bottom);
 root.Add(grid, DockPosition.Fill);
 ```
+
+In `Glacier.Mobile 2.0.0`, `HeadlessCompositor` + `SafeAreaView` + `GestureArena` verify touch disambiguation (`TapGestureRecognizer` vs. `PanGestureRecognizer`), `VirtualList` recycling, and `SemanticsTree` export without touching an Android emulator (see [Lab 13](../labs/13_desktop_mobile_v2_layouts_lab.glnb)).
 
 Run both headless UI test suites and collect Cobertura coverage:
 

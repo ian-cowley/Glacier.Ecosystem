@@ -14,7 +14,7 @@
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 08: PagedAttention KV Pooling & Model Serving\n\nContiguous KV caches pre-allocate worst-case context buffers (e.g., 4,096 tokens per sequence) even when a prompt finishes after 80 tokens. `Glacier.Serve` eliminates that waste by paging KV memory into uniform 16-token physical blocks via `PagedBlockPool` and `BlockTable`—saving `96.13%` KV memory under concurrent load.\n\n## Step 1: Configure `Glacier.Inference` Sampling and Simulate `PagedBlockPool` Allocation\n\nRun this cell offline without any GGUF download: configure `SamplingOptions` and `GlacierDiagnostics`, then append 100 tokens into a `BlockTable` and release them back to `PagedBlockPool`.",
+      "Source": "# Lab 08: PagedAttention KV Pooling & Model Serving\n\nPre-allocating a contiguous 4,096-token KV buffer for a user who only asks \"hi\" is one of the quieter ways to run out of VRAM. `Glacier.Serve` eliminates that waste by paging KV memory into uniform 16-token physical blocks via `PagedBlockPool` and `BlockTable`—saving `96.13%` KV memory under concurrent load.\n\n## Step 1: Configure `Glacier.Inference` Sampling and Simulate `PagedBlockPool` Allocation\n\nRun this cell offline without any GGUF download: configure `SamplingOptions` and `GlacierDiagnostics`, then append 100 tokens into a `BlockTable` and release them back to `PagedBlockPool`.",
       "Metadata": {}
     },
     {

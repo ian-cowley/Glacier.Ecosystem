@@ -10,9 +10,9 @@
 
 ## 1. Why This Matters
 
-A UI test suite that only checks happy-path button clicks still misses real defects that break shipping builds: a leftover `TODO` label inside a secondary settings tab, a UTF-8 arrow (`→`) decoded twice into `â†’` mojibake, an `eval(...)` call hidden in a helper script, or an icon-only toolbar button missing `aria-label`.
+A UI test suite that only checks happy-path button clicks still misses the bugs users spot in five seconds: a leftover `TODO` label inside a secondary settings tab, a UTF-8 arrow (`→`) double-decoded into `â†’` mojibake, an `eval(...)` call hidden in a helper script, or an icon-only toolbar button missing `aria-label`.
 
-Pillar 4 of Glacier's UI standard automates both **source-file hygiene** and **rendered DOM accessibility** in plain xUnit tests. Every `.razor`, `.css`, `.js`, `.html`, and `.cs` UI file plus every rendered drawer and modal tab gets scanned on every `-c Release` test run.
+Pillar 4 of Glacier's UI standard automates both **source-file hygiene** and **rendered DOM accessibility** in plain xUnit tests. Every `.razor`, `.css`, `.js`, `.html`, and `.cs` UI file plus every rendered drawer and modal tab gets scanned on every `-c Release` test run—including `Glacier.Notebook 2.0.0`, `Glacier.Vision 2.0.0`, `Glacier.Scrape 2.0.0`, `Glacier.Desktop 2.0.0`, and `Glacier.Game 2.0.0`.
 
 ---
 
@@ -83,11 +83,12 @@ Assert.Equal("true", dialog.GetAttribute("aria-modal"));
 
 Every icon-only button (`string.IsNullOrWhiteSpace(btn.TextContent.Trim())`) must expose a non-empty `aria-label`, and every modal container must carry `role="dialog"`, `aria-modal="true"`, and a descriptive `aria-label`.
 
-Run both Pillar 4 audit suites locally:
+Run the Pillar 4 audit suites locally:
 
 ```powershell
-dotnet test Glacier.Studio/tests/Glacier.Studio.Tests/Glacier.Studio.Tests.csproj -c Release --filter "FullyQualifiedName~UiChromeAndMojibakeAuditTests"
-dotnet test Glacier.Notebook/tests/Glacier.Notebook.Tests/Glacier.Notebook.Tests.csproj -c Release --filter "FullyQualifiedName~UiChromeAndA11yAuditTests"
+dotnet test Glacier.Studio/tests/Glacier.Studio.Tests/Glacier.Studio.Tests.csproj -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~UiChromeAndMojibakeAuditTests"
+dotnet test Glacier.Notebook/tests/Glacier.Notebook.Tests/Glacier.Notebook.Tests.csproj -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~UiChromeAndA11yAuditTests"
+dotnet test Glacier.Desktop/tests/Glacier.Desktop.Tests/Glacier.Desktop.Tests.csproj -c Release -p:NuGetAudit=false --filter "FullyQualifiedName~UiChromeAndResourceAuditTests"
 ```
 
 Expected output:

@@ -35,7 +35,7 @@ Glacier runs every layer natively on **.NET 10**:
 | **[Package Decision Guide](DECISION_GUIDE.md)** | Flowcharts and comparison tables resolving overlapping libraries | Choosing the right package |
 | **[Architecture Blueprint (Arc42)](ARCHITECTURE.md)** | Formal 12-section architecture (`DMC-GLACIER-ECOSYSTEM-040-001`) and C4 Mermaid models | Architects and contributors |
 | **[End-to-End Use Cases](use-cases/README.md)** | Six multi-package architectures combining 4–8 Glacier libraries in-process | Designing production systems |
-| **[4-Track Training & Labs](training/README.md)** | 4 tracks, 16 hands-on modules, and 10 guided `.glnb`/`.ipynb` labs for `Glacier.Notebook` | Onboarding engineers |
+| **[5-Track Training & Labs](training/README.md)** | 5 tracks, 20 hands-on modules, and 14 guided `.glnb`/`.ipynb` labs for `Glacier.Notebook` | Onboarding engineers |
 | **[Standards & Testing Playbook](STANDARDS_AND_TESTING.md)** | `GLACIER-STD-DOCS-001`, `0 B` allocation rules, security checks, and 6-pillar UI test gates | Maintainers and reviewers |
 
 ---

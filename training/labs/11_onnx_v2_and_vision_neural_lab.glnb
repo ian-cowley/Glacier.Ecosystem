@@ -1,0 +1,63 @@
+{
+  "Id": "lab11onnxvision11",
+  "Title": "Lab 11: Glacier.Onnx 2.0 & Glacier.Vision.Neural",
+  "FormatVersion": "2.0",
+  "ExecutionMode": "ReactiveDag",
+  "CreatedUtc": "2026-12-16T05:50:00Z",
+  "ModifiedUtc": "2026-12-16T05:50:00Z",
+  "Metadata": {
+    "track": "Track 5 - Modules 1 & 3",
+    "author": "Glacier Software",
+    "ecosystem": "Glacier v2.0.0"
+  },
+  "Cells": [
+    {
+      "Id": "cell_md_1",
+      "Kind": "Markdown",
+      "Source": "# Lab 11: Glacier.Onnx 2.0 (`0 B` Inference) & Glacier.Vision.Neural\n\nShipping a 4 GB Python runtime just to multiply a few weight matrices is an expensive way to warm a data center. `Glacier.Onnx 2.0.0` runs Opset 21–23 graphs (`GraphSession`, `ExecutionWorkspace`, `RMSNormalization`, `MatMulNBits`) natively in pure C# with `0 B` steady-state heap allocations, while `Glacier.Vision.Neural` plugs `ImageBuffer<Rgb24>` frames straight into `VisionOnnxSession` and `ImageEmbedder`.\n\n## Step 1: Compile a `GlacierGraph`, Verify `0 B` Steady-State, and Run `MatMulNBits`\n\nRun this cell to compile an in-memory `MatMul -> Relu` graph, warm up `ExecutionWorkspace`, measure `GC.GetAllocatedBytesForCurrentThread()`, and evaluate 4-bit block-quantized `MatMulNBits` plus `RMSNormalization`.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_1",
+      "Kind": "CSharp",
+      "Source": "using System;\nusing Glacier.Onnx.Ir;\nusing Glacier.Onnx.Runtime;\nusing Glacier.Onnx.Runtime.Operators;\n\nusing var mlpGraph = new GlacierGraph { Name = \"lab11_mlp\" };\nmlpGraph.Inputs.Add(new GlacierValueInfo { Name = \"x\", DataType = GlacierDataType.Float32, Shape = [1, 4] });\nmlpGraph.Outputs.Add(new GlacierValueInfo { Name = \"y\", DataType = GlacierDataType.Float32, Shape = [1, 2] });\nmlpGraph.Initializers[\"w\"] = GlacierTensor.FromFloats(\"w\", [1.0f, -0.5f, 0.5f, 0.25f, 0.25f, 1.0f, -0.25f, 0.75f], 4, 2);\n\nvar matMul = new GlacierNode { Name = \"mm\", OpType = GlacierOpType.MatMul };\nmatMul.Inputs.AddRange([\"x\", \"w\"]);\nmatMul.Outputs.Add(\"h\");\nvar relu = new GlacierNode { Name = \"relu\", OpType = GlacierOpType.Relu };\nrelu.Inputs.Add(\"h\");\nrelu.Outputs.Add(\"y\");\nmlpGraph.Nodes.AddRange([matMul, relu]);\n\nusing var onnxSession = GraphSession.Compile(mlpGraph);\nExecutionWorkspace onnxWorkspace = onnxSession.CreateWorkspace();\nSpan<float> onnxIn = [1.0f, 2.0f, 3.0f, 4.0f];\nSpan<float> onnxOut = stackalloc float[2];\n\n// Warm up JIT + ExecutionWorkspace once before measuring heap delta\nonnxSession.Run(onnxIn, onnxOut, onnxWorkspace);\nlong allocBefore = GC.GetAllocatedBytesForCurrentThread();\nonnxSession.Run(onnxIn, onnxOut, onnxWorkspace);\nlong onnxSteadyAlloc = GC.GetAllocatedBytesForCurrentThread() - allocBefore;\n\n// INT4 MatMulNBits (N=2, K=4, blockSize=16 -> 8 packed bytes/block) & RMSNormalization\nbyte[] packedNibbles = new byte[2 * 8];\npackedNibbles[0] = 0xA9;\npackedNibbles[1] = 0x78;\npackedNibbles[8] = 0x89;\npackedNibbles[9] = 0x86;\nRuntimeTensor mm4 = BlockQuantizedOps.MatMulNBits(\n    RuntimeTensor.FromFloats([1f, 2f, 3f, 4f], 1, 4),\n    new RuntimeTensor(GlacierDataType.UInt8, [2, 1, 8]) { ByteData = packedNibbles },\n    RuntimeTensor.FromFloats([0.5f, 1.0f], 2, 1),\n    bias: RuntimeTensor.FromFloats([0.25f, -0.5f], 2),\n    kDim: 4, nDim: 2, bits: 4, blockSize: 16);\nfloat[] mm4Vals = mm4.AsFloats();\nRuntimeTensor rmsOut = TransformerOps.RMSNormalization(\n    RuntimeTensor.FromFloats([3f, 4f, 0f, 5f], 2, 2),\n    RuntimeTensor.FromFloats([1f, 2f], 2));\n\nConsole.WriteLine($\"GraphSession out=[{onnxOut[0]:F2}, {onnxOut[1]:F2}], SteadyAlloc={onnxSteadyAlloc} B\");\nConsole.WriteLine($\"MatMulNBits INT4=[{mm4Vals[0]:F2}, {mm4Vals[1]:F2}], RMSNorm shape=[{string.Join(',', rmsOut.Shape)}]\");",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_2",
+      "Kind": "Markdown",
+      "Source": "## Step 2: Run `VisionOnnxSession` + `ImageEmbedder` Over Synthetic RGB Frames\n\nInstead of converting images to `float[]` by hand on every frame, `VisionOnnxSession.RunImage` resizes, normalizes, and packs `ReadOnlyImageView<Rgb24>` into an NCHW `[1, 3, H, W]` buffer inside the session workspace. Next, compile a lightweight `GlobalAveragePool -> Flatten` embedding graph and verify SIMD `ImageEmbedder.NormalizeL2` and `ImageEmbedder.CosineSimilarity`.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_2",
+      "Kind": "CSharp",
+      "Source": "using System;\nusing Glacier.Onnx.Ir;\nusing Glacier.Vision.Core;\nusing Glacier.Vision.Io;\nusing Glacier.Vision.Neural;\n\nusing var visionGraph = new GlacierGraph { Name = \"rgb_gap_embedder\" };\nvisionGraph.Inputs.Add(new GlacierValueInfo { Name = \"img\", DataType = GlacierDataType.Float32, Shape = [1, 3, 32, 32] });\nvisionGraph.Outputs.Add(new GlacierValueInfo { Name = \"emb\", DataType = GlacierDataType.Float32, Shape = [1, 3] });\n\nvar gap = new GlacierNode { Name = \"gap\", OpType = GlacierOpType.GlobalAveragePool };\ngap.Inputs.Add(\"img\");\ngap.Outputs.Add(\"pooled\");\nvar flat = new GlacierNode { Name = \"flat\", OpType = GlacierOpType.Flatten };\nflat.Inputs.Add(\"pooled\");\nflat.Outputs.Add(\"emb\");\nflat.Attributes[\"axis\"] = GlacierAttribute.Int(1);\nvisionGraph.Nodes.AddRange([gap, flat]);\n\nusing var visionSession = VisionOnnxSession.Compile(visionGraph, VisionInferenceDevice.Cpu);\nusing var shapesImg = ProceduralPatterns.CreateGeometricShapes(32, 32);\nusing var sceneImg = ProceduralPatterns.CreateSyntheticScene(32, 32);\n\nusing var embedder = new ImageEmbedder(visionSession, inputWidth: 32, inputHeight: 32, useClipNormalization: false);\nfloat[] embShapes = embedder.ComputeEmbedding(shapesImg.AsReadOnlyView(), l2Normalize: true);\nfloat[] embScene = embedder.ComputeEmbedding(sceneImg.AsReadOnlyView(), l2Normalize: true);\n\nfloat selfCosine = ImageEmbedder.CosineSimilarity(embShapes, embShapes);\nfloat crossCosine = ImageEmbedder.CosineSimilarity(embShapes, embScene);\nConsole.WriteLine($\"ImageEmbedder dims={embShapes.Length}, selfCosine={selfCosine:F4}, crossCosine={crossCosine:F4}\");",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_3",
+      "Kind": "Markdown",
+      "Source": "## Your Turn: Exercise\n\nVerify `Glacier.Onnx.Gpu` honest hardware gating: explicitly requesting `GpuBackendPreference.Metal` on Windows or Linux must throw `PlatformNotSupportedException` rather than quietly pretending your CPU is an Apple GPU. Also test `ImageEmbedder.NormalizeL2` on a manual 4-element probe vector.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_3",
+      "Kind": "CSharp",
+      "Source": "// Exercise: confirm honest GPU hardware gating + L2 norm unit invariant\nusing Glacier.Onnx.Gpu;\n\nbool metalRejectedHonestly = OperatingSystem.IsMacOS();\nif (!OperatingSystem.IsMacOS())\n{\n    try\n    {\n        using var _ = new GlacierGpuGraphBackend(GpuBackendPreference.Metal);\n    }\n    catch (PlatformNotSupportedException)\n    {\n        metalRejectedHonestly = true;\n    }\n}\n\nfloat[] probeVec = [3.0f, 4.0f, 0.0f, 0.0f];\nImageEmbedder.NormalizeL2(probeVec);\nfloat normSq = 0f;\nfor (int i = 0; i < probeVec.Length; i++) normSq += probeVec[i] * probeVec[i];\nConsole.WriteLine($\"Honest Metal gate={metalRejectedHonestly}, Normalized probe ||v||^2={normSq:F6}\");",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_4",
+      "Kind": "Markdown",
+      "Source": "## Verify Your Output\n\nConfirm steady-state `GraphSession.Run` allocated `0 B`, `MatMulNBits` matched `[0.75, -5.50]`, `ImageEmbedder` produced unit-length embeddings, and `GlacierGpuGraphBackend` refused missing hardware honestly.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_4",
+      "Kind": "CSharp",
+      "Source": "if (onnxSteadyAlloc != 0)\n    throw new InvalidOperationException($\"Expected 0 B steady-state GraphSession allocation, got {onnxSteadyAlloc} B.\");\nif (MathF.Abs(mm4Vals[0] - 0.75f) > 1e-4f || MathF.Abs(mm4Vals[1] + 5.5f) > 1e-4f)\n    throw new InvalidOperationException($\"Unexpected MatMulNBits INT4 output: [{mm4Vals[0]}, {mm4Vals[1]}].\");\nif (embShapes.Length != 3 || MathF.Abs(selfCosine - 1.0f) > 1e-4f)\n    throw new InvalidOperationException($\"Unexpected ImageEmbedder output: len={embShapes.Length}, self={selfCosine}.\");\nif (!metalRejectedHonestly)\n    throw new InvalidOperationException(\"Expected PlatformNotSupportedException for Metal on non-macOS host.\");\nif (MathF.Abs(normSq - 1.0f) > 1e-5f)\n    throw new InvalidOperationException($\"Expected unit norm squared 1.0, got {normSq}.\");\n\nConsole.WriteLine(\"Lab 11 Verification: PASS (Onnx 2.0 0 B Workspace + MatMulNBits + Vision.Neural + Honest GPU Gate)\");",
+      "Metadata": {}
+    }
+  ]
+}

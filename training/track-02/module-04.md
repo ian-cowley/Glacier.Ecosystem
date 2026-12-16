@@ -1,16 +1,16 @@
 # Track 2 · Module 4: PagedAttention Serving & Autonomous MCP Agents
 
 **Track:** [Track 2: Enterprise AI, GraphRAG & Agents](../track_02_enterprise_ai_rag.md) · **Module:** 4 of 4 · **Estimated Time:** 75 minutes  
-**Packages:** [`Glacier.Serve`](https://github.com/ian-cowley/Glacier.Serve), [`Glacier.Rag`](https://github.com/ian-cowley/Glacier.Rag), [`Glacier.Agent`](https://github.com/ian-cowley/Glacier.Agent)  
+**Packages:** [`Glacier.Serve`](https://github.com/ian-cowley/Glacier.Serve), [`Glacier.Rag`](https://github.com/ian-cowley/Glacier.Rag), [`Glacier.Agent`](https://github.com/ian-cowley/Glacier.Agent), [`Glacier.Onnx`](https://github.com/ian-cowley/Glacier.Onnx) (`v2.0.0`)  
 **Companion Lab & Samples:** [Lab 08: PagedAttention & Serve](../labs/08_inference_and_serve_lab.glnb) · `Glacier.Serve.Demo` · `Glacier.Rag.Demo` · `Glacier.Agent.Demo`
 
 ---
 
 ## 1. Why This Matters
 
-Production AI systems often split into three fragile tiers: a Python web server proxying requests, a separate RAG microservice querying external databases, and an agent wrapper spawning unconstrained shell commands. Crossing process and serialization boundaries on every tool call adds latency and expands the security blast radius.
+Production AI systems often split into three fragile tiers: a Python web server proxying requests, a separate RAG microservice querying external databases, and an agent wrapper spawning unconstrained shell commands. Crossing process boundaries on every tool call adds latency, complicates auth, and gives security reviewers gray hair.
 
-`Glacier.Serve`, `Glacier.Rag`, and `Glacier.Agent` collapse that stack into Native AOT `.NET 10` libraries. `Glacier.Serve` hosts OpenAI, Ollama, TF Serving v1, and KServe v2 REST/gRPC routes directly over sockets with 16-token `PagedBlockPool` KV management; `Glacier.Rag` runs hybrid vector + CSR GraphRAG retrieval with prompt-injection escaping; and `Glacier.Agent` executes multi-step tool loops over zero-reflection MCP transports and fail-closed OS sandboxes.
+`Glacier.Serve`, `Glacier.Rag`, `Glacier.Agent`, and `Glacier.Onnx 2.0.0` collapse that stack into Native AOT `.NET 10` libraries. `Glacier.Serve` hosts OpenAI, Ollama, TF Serving v1, and KServe v2 REST/gRPC routes directly over sockets with 16-token `PagedBlockPool` KV management (and serves compiled `Glacier.Onnx 2.0.0` `GraphSession` models inside `ModelRegistry`); `Glacier.Rag` runs hybrid vector + CSR GraphRAG retrieval with prompt-injection escaping; and `Glacier.Agent` executes multi-step tool loops over zero-reflection MCP transports and fail-closed OS sandboxes.
 
 ---
 
@@ -102,6 +102,39 @@ using var app = GlacierServeApp.CreateBuilder().UseHost("127.0.0.1").UsePort(506
 app.MapModelServingEndpoints(registry);
 Console.WriteLine("GlacierServeApp endpoints mapped (TF Serving v1 + KServe v2 REST/gRPC).");
 ```
+
+### Wrapping `Glacier.Onnx 2.0.0` (`GraphSession` + `ExecutionWorkspace`) Inside `ModelRegistry`
+
+Instead of shelling out to a Python Triton sidecar for tabular or vision classifiers, wrap a compiled `GraphSession` (`ExecutionWorkspace` pooled at `0 B` steady state) directly inside `DelegateModelPredictor` so KServe v2 `/v2/models/onnx-probe/infer` hits bare metal in one process:
+
+```csharp
+using Glacier.Onnx.Ir;
+using Glacier.Onnx.Runtime;
+
+using var onnxGraph = new GlacierGraph { Name = "serve_linear" };
+onnxGraph.Inputs.Add(new GlacierValueInfo { Name = "x", DataType = GlacierDataType.Float32, Shape = [1, 2] });
+onnxGraph.Outputs.Add(new GlacierValueInfo { Name = "y", DataType = GlacierDataType.Float32, Shape = [1, 1] });
+onnxGraph.Initializers["w"] = GlacierTensor.FromFloats("w", [0.8f, 1.2f], 2, 1);
+var mm = new GlacierNode { Name = "mm", OpType = GlacierOpType.MatMul };
+mm.Inputs.AddRange(["x", "w"]);
+mm.Outputs.Add("y");
+onnxGraph.Nodes.Add(mm);
+
+using var onnxSession = GraphSession.Compile(onnxGraph);
+ExecutionWorkspace ws = onnxSession.CreateWorkspace();
+var onnxMeta = new ModelMetadata("onnx-probe", "1", "glacier-onnx-v2",
+    [new ModelTensorSpec("x", ModelDataType.FP32, [1, 2])],
+    [new ModelTensorSpec("y", ModelDataType.FP32, [1, 1])]);
+
+await registry.LoadVersionAsync("onnx-probe", "1", new DelegateModelPredictor(onnxMeta, (inputs, _) =>
+{
+    Span<float> outBuf = stackalloc float[1];
+    onnxSession.Run(inputs[0].AsFloatSpan(), outBuf, ws);
+    return ValueTask.FromResult<IReadOnlyList<ModelTensor>>([ModelTensor.FromFloats("y", [1, 1], outBuf.ToArray())]);
+}), new ModelWarmupOptions(Iterations: 2));
+```
+
+Alongside `Glacier.Agent` MCP tools, `Glacier.Sql.Host` (`v2.0.0`) and `Glacier.Vector.Host` (`v2.0.0`) publish standalone Native AOT stdio MCP servers so external clients can query local tables and Vamana/HNSW indexes directly without wrapping custom HTTP glue.
 
 ### Run the Offline Sample Demos & Security Pre-Check
 

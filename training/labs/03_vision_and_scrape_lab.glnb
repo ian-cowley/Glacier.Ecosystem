@@ -14,7 +14,7 @@
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 03: HTML Extraction, RAG Markdown & Classical Vision 2.0\nCombine `Glacier.Scrape 2.0.0` DOM selection and `HtmlToMarkdownConverter` with `Glacier.Vision 2.0.0` grayscale, Sobel edges, and lossless WebP export.",
+      "Source": "# Lab 03: HTML Extraction, RAG Markdown & Classical Vision 2.0\nCombine `Glacier.Scrape 2.0.0` DOM selection and `HtmlToMarkdownConverter` with `Glacier.Vision 2.0.0` grayscale, Sobel edges, and lossless WebP export (no headless browser farm needed).",
       "Metadata": {}
     },
     {

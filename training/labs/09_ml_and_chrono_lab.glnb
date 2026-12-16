@@ -14,7 +14,7 @@
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 09: Lock-Free Time-Series Ingest & Tabular ML 2.0 Over Polaris\n\nWhen sensor ticks arrive across worker threads, managed `ConcurrentQueue<T>` allocations trigger Gen0 pauses and object churn. `Glacier.Chrono.Storage.HotRingBuffer<T>` writes unmanaged `struct` records into a cache-line-isolated ring buffer, and `Glacier.ML 2.0.0` trains histogram GBDT (with GOSS, EFB, and `0.0 B/op` `TreeShapExplainer`) and K-Means directly over `Glacier.Polaris` float columns.\n\n## Step 1: Ingest Unmanaged Telemetry Into `HotRingBuffer<T>`\n\nDefine an unmanaged `[StructLayout(LayoutKind.Sequential, Pack = 1)]` struct, write 64 sensor ticks, and read them back as a contiguous `Span<SensorTick>`.",
+      "Source": "# Lab 09: Lock-Free Time-Series Ingest & Tabular ML 2.0 Over Polaris\n\nWhen sensor ticks arrive across worker threads, allocating managed objects per tick turns your telemetry collector into a Gen0 stress test. `Glacier.Chrono.Storage.HotRingBuffer<T>` writes unmanaged `struct` records into a cache-line-isolated ring buffer, and `Glacier.ML 2.0.0` trains histogram GBDT (with GOSS, EFB, and `0.0 B/op` `TreeShapExplainer`) and K-Means directly over `Glacier.Polaris` float columns.\n\n## Step 1: Ingest Unmanaged Telemetry Into `HotRingBuffer<T>`\n\nDefine an unmanaged `[StructLayout(LayoutKind.Sequential, Pack = 1)]` struct, write 64 sensor ticks, and read them back as a contiguous `Span<SensorTick>`.",
       "Metadata": {}
     },
     {

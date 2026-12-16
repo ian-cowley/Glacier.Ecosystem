@@ -10,7 +10,7 @@
 
 ## 1. Why This Matters
 
-Desktop AI tools quickly lose visual discipline when each pane invents its own colors, font sizes, or icon glyphs. Hardcoded Tailwind blues (`#3b82f6`), low-contrast gray timestamps (`#6b7280`), decorative emoji chrome, and free-form CSS strings injected from settings turn a dark engineering workspace into brittle, unreadable chrome.
+Desktop AI tools lose visual discipline fast when every pane invents its own colors, font sizes, or icon glyphs. Hardcoded Tailwind blues (`#3b82f6`), low-contrast gray timestamps (`#6b7280`), decorative emoji chrome, and free-form CSS strings injected from settings turn a dark engineering workspace into something resembling a 2009 browser toolbar.
 
 Glacier UI shells avoid that drift by locking every visual surface behind a strict token contract. Surface backgrounds stay anchored to **Matte Obsidian** (`#0f1014`), interactive accents route through an allowlisted **Glacial Cyan** (`#06b6d4`) preset table, brand marks render from one three-facet SVG geometry (`GlacierBrandMark`), and every shell ships an offline searchable help drawer that closes cleanly on `Escape`.
 
@@ -96,7 +96,7 @@ public static IReadOnlyDictionary<string, string> GetCssVariables(string? rawId,
 Every Glacier app pairs that clean visual header with built-in offline help and predictable keyboard dismissal:
 
 - **`Glacier.Notebook` (`v2.0.0`):** Empty notebooks display `[data-testid='onboarding-empty-state']` with one-click buttons for adding C# cells, loading the quickstart, or opening `[data-testid='help-drawer']` (`?` / `F1`, `role="dialog"`, `aria-modal="true"`), while the toolbar exposes Reactive DAG vs. `Linear` mode (`toolbar-exec-mode`), Roslyn IntelliSense (`Ctrl+Space` / `Ctrl+I`), and two-way widgets (`Slider`, `Dropdown`, `Toggle`, `TextInput`).
-- **`Glacier.Desktop` (`v2.0.0`):** Ships `DisplayScaleInfo`, `IDpiAwareWindow`, `PerMonitorV2` DPI scaling, `OpenTypeShaper` text shaping with `Imm32` IME composition, and an interactive widget kit (`TextBox`, `ScrollView`, `ComboBox`, `TreeView`, `SplitView`, `TabControl`, `Slider`, `CheckBox`, `DialogOverlay`).
+- **`Glacier.Desktop` (`v2.0.0`):** Ships dual-path `IGpuSwapchain` (`D3D12Swapchain` DirectComposition `Present1`, `VulkanSwapchain`, hardware-gated `MetalSwapchain`), Taffy-grade `FlexLayoutEngine`/`GridLayoutEngine`, `PerMonitorV2` DPI (`DisplayScaleInfo`, `IDpiAwareWindow`), `OpenTypeShaper` text shaping with `Imm32` IME composition, and an interactive widget kit (`TextBox`, `ScrollView`, `ComboBox`, `TreeView`, `SplitView`, `TabControl`, `Slider`, `CheckBox`, `DialogOverlay`).
 - **`Glacier.Studio`:** Pressing `Ctrl+K` opens `CommandPaletteModal`, `Ctrl+,` opens Settings, and pressing `Escape` dismisses active modals cleanly.
 
 Run the theme and UI component tests locally in `Glacier.Studio`:

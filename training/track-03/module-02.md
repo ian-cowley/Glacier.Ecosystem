@@ -8,9 +8,9 @@
 
 ## Why This Matters
 
-Managed `.NET 10` applications can match hand-written C++ intrinsics without native DLLs by dispatching across `Vector512<T>`, `Vector256<T>`, and `Vector128<T>`. The trap is input length: real audio windows, ragged image widths, and token counts rarely divide cleanly by `8`, `16`, or `64` lanes.
+Managed `.NET 10` applications can match hand-written C++ intrinsics without native DLLs by dispatching across `Vector512<T>`, `Vector256<T>`, and `Vector128<T>`. The trap is input length: real audio windows, ragged image widths, and token counts have a stubborn habit of not dividing cleanly by `8`, `16`, or `64` lanes.
 
-A single off-by-one `limit` calculation either skips trailing elements silently or reads past the end of a `Span<T>`. Studying `Glacier.Sci`'s `SimdOps.cs` and `Glacier.Vision`'s `ColorConverter.cs` shows how Glacier pairs hardware-width unrolling with exact scalar tail loops.
+A single off-by-one `limit` calculation either skips trailing elements silently or reads past the end of a `Span<T>`. Studying `Glacier.Sci`'s `SimdOps.cs`, `Glacier.Vision 2.0.0`'s `ColorConverter.cs`, and `Glacier.Vector 2.0.0`'s `DistanceKernels` shows how Glacier pairs hardware-width unrolling with exact scalar tail loops.
 
 ---
 
@@ -128,7 +128,8 @@ Run the existing SIMD and image parity test suites:
 
 ```powershell
 dotnet test Glacier.Sci/tests/Glacier.Sci.Tests/Glacier.Sci.Tests.csproj -c Release -p:NuGetAudit=false
-dotnet test Glacier.Vision/tests/Glacier.Vision.Tests/Glacier.Vision.Tests.csproj -c Release -p:NuGetAudit=false
+dotnet test Glacier.Vision/tests/Glacier.Vision.Tests/Glacier.Vision.Tests.csproj -c Release -p:NuGetAudit=false --filter "Hardware!=Gpu"
+dotnet test Glacier.Vector/tests/Glacier.Vector.Tests/Glacier.Vector.Tests.csproj -c Release -p:NuGetAudit=false --filter "Hardware!=Gpu"
 ```
 
 ---

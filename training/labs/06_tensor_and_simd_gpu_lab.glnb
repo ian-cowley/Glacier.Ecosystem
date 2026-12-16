@@ -14,7 +14,7 @@
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 06: Reverse-Mode Autograd, `CheckpointScope`, Hadamard + Q8_0 & Unified GPU 2.0\n\n`Glacier.Tensor 2.0.0` stores weights and activations in 64-byte-aligned unmanaged `NativeMemoryBlock<T>` buffers rather than GC-managed arrays. Scoped `AutogradTape` instances and `CheckpointScope.Run` record and recompute differentiable operations without leaking unmanaged memory across epochs.\n\n## Step 1: Train a Convolutional Network With `CheckpointScope`, `AutogradTape`, and `AdamW`\n\nRun this cell to initialize a 3-layer `Sequential` model (`Conv2D -> BatchNorm2D -> MaxPool2D`) and step `AdamW` across 5 training epochs. Notice the `using` declarations on every intermediate tensor so unmanaged memory returns immediately to the allocator.",
+      "Source": "# Lab 06: Reverse-Mode Autograd, `CheckpointScope`, Hadamard + Q8_0 & Unified GPU 2.0\n\n`Glacier.Tensor 2.0.0` stores weights and activations in 64-byte-aligned unmanaged `NativeMemoryBlock<T>` buffers rather than GC-managed arrays. Scoped `AutogradTape` instances and `CheckpointScope.Run` record and recompute differentiable operations without leaving unmanaged memory behind as a souvenir for the OS.\n\n## Step 1: Train a Convolutional Network With `CheckpointScope`, `AutogradTape`, and `AdamW`\n\nRun this cell to initialize a 3-layer `Sequential` model (`Conv2D -> BatchNorm2D -> MaxPool2D`) and step `AdamW` across 5 training epochs. Notice the `using` declarations on every intermediate tensor so unmanaged memory returns immediately to the allocator.",
       "Metadata": {}
     },
     {

@@ -14,7 +14,7 @@
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 02: Zero-Allocation Signal Filtering, FFT & Statistics\nFilter a noisy multi-tone waveform, locate spectral peaks, and run Welch's t-test with `Glacier.Sci`.",
+      "Source": "# Lab 02: Zero-Allocation Signal Filtering, FFT & Statistics\nFilter a noisy multi-tone waveform, locate spectral peaks, and run Welch's t-test with `Glacier.Sci` without waking the garbage collector.",
       "Metadata": {}
     },
     {

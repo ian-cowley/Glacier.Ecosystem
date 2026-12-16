@@ -1,16 +1,16 @@
 # Track 2 · Module 2: CSR Knowledge Graphs & Token-Budgeted Prompt Packing
 
 **Track:** [Track 2: Enterprise AI, GraphRAG & Agents](../track_02_enterprise_ai_rag.md) · **Module:** 2 of 4 · **Estimated Time:** 75 minutes  
-**Packages:** [`Glacier.Graph`](https://github.com/ian-cowley/Glacier.Graph), [`Glacier.Bundle`](https://github.com/ian-cowley/Glacier.Bundle)  
+**Packages:** [`Glacier.Graph`](https://github.com/ian-cowley/Glacier.Graph), [`Glacier.Bundle`](https://github.com/ian-cowley/Glacier.Bundle), [`Glacier.Vector`](https://github.com/ian-cowley/Glacier.Vector) (`v2.0.0`)  
 **Companion Lab & Samples:** [Lab 05: GraphRAG, Bundle & MemEx](../labs/05_graphrag_and_memex_lab.glnb) · `Glacier.Graph/samples/Glacier.Graph.Demo` · `Glacier.Bundle/samples/Glacier.Bundle.Demo`
 
 ---
 
 ## 1. Why This Matters
 
-Dense vector search finds passages that share vocabulary with a question, not multi-hop structural dependencies like `ServiceA -> USES -> Cache -> BACKED_BY -> ServiceB`. Meanwhile, gluing raw SQL rows, graph neighbors, vector snippets, and policy text together with string concatenation regularly overflows model context windows or splits UTF-16 surrogate pairs mid-character when truncated naively.
+Dense vector search finds passages that share vocabulary with a question, not multi-hop structural dependencies like `ServiceA -> USES -> Cache -> BACKED_BY -> ServiceB`. Meanwhile, gluing raw SQL rows, graph neighbors, vector snippets, and policy text together with `string.Join` is a reliable way to blow past model context limits—or slice a UTF-16 surrogate pair in half and confuse the tokenizer.
 
-`Glacier.Graph` stores topology in flat primitive arrays (`GraphStore`) and sorted Compressed Sparse Row files (`GCSR` v3 via `CsrGraphStore`), while `Glacier.Bundle` compiles registered `Polaris`, `Vector`, `Graph`, and `DocTree` slices into one strict `TokenBudget` frame with grapheme-safe compaction.
+`Glacier.Graph` stores topology in flat primitive arrays (`GraphStore`) and sorted Compressed Sparse Row files (`GCSR` v3 via `CsrGraphStore`), `Glacier.Vector 2.0.0` adds `VamanaVectorIndex` (DiskANN), `Int4QuantizedIndex`, filtered `SearchFiltered`, and online `Compact()`, and `Glacier.Bundle` compiles registered `Polaris`, `Vector`, `Graph`, and `DocTree` slices into one strict `TokenBudget` frame with grapheme-safe compaction.
 
 ---
 
@@ -96,6 +96,29 @@ var builder = new CompactingBundleBuilder(budget, bundleCtx)
 var writer = new ArrayBufferWriter<char>();
 builder.WriteTo(writer);
 Console.WriteLine(writer.WrittenSpan.ToString());
+```
+
+### Pairing Filtered Vector Search (`Glacier.Vector 2.0.0`) With `BundleContext`
+
+In `Glacier.Vector 2.0.0`, `VamanaVectorIndex` supports metadata filtering (`SearchFiltered`) and tombstone cleanup (`SoftDelete` + `Compact()`) before passing matched IDs directly into `CompactingBundleBuilder` alongside CSR paths:
+
+```csharp
+using Glacier.Vector.Core;
+using Glacier.Vector.Index;
+using Glacier.Vector.Storage;
+
+using var vecStore = new InMemoryVectorStorage(dimensions: 64);
+using var vamana = new VamanaVectorIndex(vecStore, maxDegree: 16, buildBeamWidth: 32);
+float[] v0 = new float[64]; v0[0] = 1.0f;
+float[] v1 = new float[64]; v1[0] = 0.9f; v1[1] = 0.1f;
+vamana.Add(0, v0);
+vamana.Add(1, v1);
+
+// Retract stale document 0 without rebuilding the whole graph
+vamana.Delete(0);
+Span<SearchResult> hits = stackalloc SearchResult[2];
+int found = vamana.Search(v0, hits, searchBeamWidth: 16);
+Console.WriteLine($"Active Vamana hit after tombstone: ID={hits[0].Id}, count={found}");
 ```
 
 ### Run the Sample Demos
