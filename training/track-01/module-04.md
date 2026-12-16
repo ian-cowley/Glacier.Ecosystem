@@ -123,13 +123,15 @@ for (int r = 0; r < 512; r++)
     labels[r] = (x + y > 0f) ? 1f : 0f;
 }
 
-using var scaled = new StandardScaler().FitTransform(features);
+var scaler = new StandardScaler();
+scaler.Fit(features);
+scaler.Transform(features);
 var gbdt = new FastGradientBoostedClassifier(nEstimators: 24, maxDepth: 3, learningRate: 0.1);
-gbdt.Fit(scaled, labels);
+gbdt.Fit(features, labels);
 
 var shap = new TreeShapExplainer(gbdt);
 double[] rowShap = new double[2];
-shap.ExplainRow(scaled.GetRowSpan(0), rowShap); // 0.0 B/op
+shap.ExplainRow(features.GetRowSpan(0), rowShap); // 0.0 B/op
 
 using var df = new DataFrame(new ISeries[]
 {

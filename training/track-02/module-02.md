@@ -116,7 +116,7 @@ int id1 = vamana.Add(v1, "doc1");
 
 // Retract stale document id0 without rebuilding the whole graph
 vamana.Delete(id0);
-Span<SearchResult> hits = stackalloc SearchResult[2];
+var hits = new SearchResult[2];
 int found = vamana.Search(v0, hits, beamWidth: 16);
 Console.WriteLine($"Active Vamana hit after tombstone: ID={hits[0].Id}, count={found}");
 ```

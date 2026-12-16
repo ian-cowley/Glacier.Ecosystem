@@ -56,9 +56,10 @@ using var graph = new GlacierGraph { Name = "rms_proj" };
 graph.Inputs.Add(new GlacierValueInfo { Name = "x", DataType = GlacierDataType.Float32, Shape = [1, 4] });
 graph.Outputs.Add(new GlacierValueInfo { Name = "y", DataType = GlacierDataType.Float32, Shape = [1, 2] });
 graph.Initializers["w"] = GlacierTensor.FromFloats("w", [1f, -0.5f, 0.5f, 0.25f, 0.25f, 1f, -0.25f, 0.75f], 4, 2);
+graph.Initializers["b"] = GlacierTensor.FromFloats("b", [0f, 0f], 2);
 
-var mm = new GlacierNode { Name = "mm", OpType = GlacierOpType.MatMul };
-mm.Inputs.AddRange(["x", "w"]);
+var mm = new GlacierNode { Name = "mm", OpType = GlacierOpType.Gemm };
+mm.Inputs.AddRange(["x", "w", "b"]);
 mm.Outputs.Add("h");
 var relu = new GlacierNode { Name = "relu", OpType = GlacierOpType.Relu };
 relu.Inputs.Add("h");
@@ -119,7 +120,7 @@ dotnet test Glacier.Onnx/Glacier.Onnx.slnx -c Release -p:NuGetAudit=false --filt
 
 ## 5. Hands-On Exercise
 
-Open [Lab 11](../labs/11_onnx_v2_and_vision_neural_lab.glnb) and inspect Cell 1, or build a standalone snippet that compiles a 2-node `RMSNormalization -> MatMul` graph (`x: [1, 2]`, `gamma: [2]`, `w: [2, 2]`), runs a warm-up pass, and asserts `GC.GetAllocatedBytesForCurrentThread()` delta is `0L`.
+Open [Lab 11](../labs/11_onnx_v2_and_vision_neural_lab.glnb) and inspect Cell 1, or build a standalone snippet that compiles a 2-node `RMSNormalization -> Gemm` graph (`x: [1, 2]`, `gamma: [2]`, `w: [2, 2]`, `b: [2]`), runs a warm-up pass, and asserts `GC.GetAllocatedBytesForCurrentThread()` delta is `0L`.
 
 <details>
 <summary>Worked Solution</summary>
@@ -134,13 +135,14 @@ g.Inputs.Add(new GlacierValueInfo { Name = "x", DataType = GlacierDataType.Float
 g.Outputs.Add(new GlacierValueInfo { Name = "y", DataType = GlacierDataType.Float32, Shape = [1, 2] });
 g.Initializers["gamma"] = GlacierTensor.FromFloats("gamma", [1.0f, 1.0f], 2);
 g.Initializers["w"] = GlacierTensor.FromFloats("w", [0.8f, 0.2f, -0.4f, 1.1f], 2, 2);
+g.Initializers["b"] = GlacierTensor.FromFloats("b", [0f, 0f], 2);
 
 var rms = new GlacierNode { Name = "rms", OpType = GlacierOpType.RMSNormalization };
 rms.Inputs.AddRange(["x", "gamma"]);
 rms.Outputs.Add("normed");
 
-var mm = new GlacierNode { Name = "mm", OpType = GlacierOpType.MatMul };
-mm.Inputs.AddRange(["normed", "w"]);
+var mm = new GlacierNode { Name = "mm", OpType = GlacierOpType.Gemm };
+mm.Inputs.AddRange(["normed", "w", "b"]);
 mm.Outputs.Add("y");
 g.Nodes.AddRange([rms, mm]);
 

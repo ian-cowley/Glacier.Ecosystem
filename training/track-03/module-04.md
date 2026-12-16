@@ -73,7 +73,7 @@ try
 {
     using IGpuEngine gpuEngine = GpuEngineFactory.CreateOptimalEngine();
     GpuMemoryCapabilities caps = GpuMemoryCapabilities.FromEngine(gpuEngine);
-    Console.WriteLine($"Engine={gpuEngine.DeviceInfo.DeviceName}, ZeroCopyHost={caps.HasZeroCopyHostAccess}");
+    Console.WriteLine($"Engine={gpuEngine.DeviceInfo.DeviceName}, UnifiedMemory={caps.IsUnifiedMemory}");
 
     using var host = PinnedHostBuffer<float>.AllocateOptimal(gpuEngine, 1024);
     host.Span.Fill(1.0f);
