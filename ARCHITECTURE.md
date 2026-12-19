@@ -8,7 +8,7 @@
 
 ## 1. Introduction and Goals
 
-Glacier is an integrated ecosystem of 46 active public `.NET 10+` repositories (plus this architecture hub) delivering columnar analytics, relational SQL, scientific computing, computer vision, document extraction, scraping, vector/graph retrieval, LLM inference, bare-metal GPU compute, and native desktop/web UIs inside one managed process. Sixteen pillars across Wave 1 and Wave 2 ship **`v2.0.0`** releases.
+Glacier is an integrated ecosystem of **47 active public `.NET 10+` repositories** (46 library & app repositories plus this `Glacier.Ecosystem` architecture hub) delivering columnar analytics, relational SQL, scientific computing, computer vision, document extraction, scraping, vector/graph retrieval, LLM inference, bare-metal GPU compute, and native desktop/web UIs inside one managed process. Sixteen repositories across six pillars ship **`v2.0.0`** releases.
 
 | Priority | Quality Goal | Concrete Engineering Target |
 | :---: | :--- | :--- |

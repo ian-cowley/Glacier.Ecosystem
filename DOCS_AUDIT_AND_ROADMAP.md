@@ -1,7 +1,7 @@
 # Glacier Ecosystem Documentation Audit & Roadmap
 
 **Audit Date:** 2026-12-15  
-**Scope:** Architecture hub (`Glacier.Ecosystem`), profile hub (`ian-cowley/README.md`), and the **46** active public repositories across Pillars 1–6 (including all **16 Wave 1 & Wave 2 `v2.0.0`** releases).
+**Scope:** **47** active public repositories (**46** library & app repositories across Pillars 1–6, including all **16 Wave 1 & Wave 2 `v2.0.0`** releases, plus this `Glacier.Ecosystem` hub), and the profile hub (`ian-cowley/README.md`).
 
 ---
 
@@ -55,7 +55,7 @@ Every public-facing README, architecture blueprint, hands-on training module, li
 
 ## 3. Verified Phase 2 Build & Baseline Status
 
-- **MIT `LICENSE` Coverage:** **`46 / 46`** active public repositories ship a root `LICENSE` file linked from their `README.md`.
+- **MIT `LICENSE` Coverage:** **`47 / 47`** active public repositories (`46` library & app repos + `Glacier.Ecosystem` hub) ship a root `LICENSE` file linked from their `README.md`.
 - **Pillar 6 `SECURITY.md` Coverage:** **`3 / 3`** public Pillar 6 repositories (`Codec`, `Shield`, `Remote`) maintain non-secret `SECURITY.md` policies.
 - **New `samples/` Builds (`0` Warnings, `0` Errors under `-c Release -p:NuGetAudit=false`, exit `0` run):** `Glacier.Sql.Demo`, `Glacier.Sci.Demo`, `Glacier.Formats.Demo`, `Glacier.Pdf.Demo`, `Glacier.Quant.Demo`, `Glacier.Inference.Demo`, `Glacier.Agent.Demo`, `Glacier.MemEx.Demo`, plus existing `Glacier.Codec.PqcExamples`.
 - **`Glacier.MemEx` XML Docs:** `<GenerateDocumentationFile>true</GenerateDocumentationFile>` enabled (`<NoWarn>$(NoWarn);CS1591;CS0419</NoWarn>` suppressed missing-XML warnings and one `HippoRagSpreadingActivation.cs` ambiguous `cref`). `Glacier.MemEx.Tests` passed `157/158` (`T1b_ExplicitNpuUrl_WorksOverRealLoopbackSocket` failed on `Assert.True(initialized)` in the sandboxed environment).
