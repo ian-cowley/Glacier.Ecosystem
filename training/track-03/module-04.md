@@ -8,9 +8,9 @@
 
 ## Why This Matters
 
-Once a model outgrows a single `8 GB` consumer GPU or needs custom fused shaders without a `5 GB` CUDA Toolkit install, managed runtime code has to talk directly to OS drivers and pack multi-node activations tightly over the wire.
+Once a model outgrows a single `8 GB` consumer GPU or needs custom fused shaders without a `5 GB` CUDA Toolkit install, managed runtime code has to talk directly to OS drivers and pack multi-node activations tightly over the wire—and fail loudly instead of silently pretending a CPU thread is an NVIDIA GPU when hardware is missing.
 
-Glacier combines bare-metal driver bindings (`Glacier.Gpu`), in-memory SSA shader emission and arena sub-allocation (`Glacier.Compute`), paged KV pooling and local execution (`Glacier.Inference` / `Glacier.Serve`), and heterogeneous pipeline splitting (`Glacier.Cluster`) inside one AOT-compatible address space.
+Glacier combines bare-metal driver bindings (`Glacier.Gpu 2.0.0`), in-memory SSA shader emission and arena sub-allocation (`Glacier.Compute`), paged KV pooling and local execution (`Glacier.Inference` / `Glacier.Serve`), and heterogeneous pipeline splitting (`Glacier.Cluster`) inside one AOT-compatible address space.
 
 ---
 
@@ -60,6 +60,30 @@ IrGraph graph = builder.Build(builder.Add(builder.LayerNorm(builder.Gelu(builder
 CompiledGraphPlan plan = GraphCompiler.Compile(graph);
 using var pool = new DeviceMemoryPool(buddyArenaBytes: 16 * 1024 * 1024);
 using ArenaLease arena = plan.MemoryPlan.BindArena(pool);
+```
+
+And in `Glacier.Gpu 2.0.0`, `GpuEngineFactory.CreateOptimalEngine()` + `GpuBuffer<T>` + `DeviceSync` probe CUDA, AMD HIP, D3D12, and Vulkan, throwing `PlatformNotSupportedException` honestly when no bare-metal GPU is present (or returning `null` from `TryCreateVulkanEngine()` / `TryCreateD3D12Engine()`):
+
+```csharp
+using Glacier.Gpu.Common;
+using Glacier.Gpu.Engines;
+using Glacier.Gpu.Factory;
+
+try
+{
+    using IGpuEngine gpuEngine = GpuEngineFactory.CreateOptimalEngine();
+    GpuMemoryCapabilities caps = GpuMemoryCapabilities.FromEngine(gpuEngine);
+    Console.WriteLine($"Engine={gpuEngine.DeviceInfo.DeviceName}, UnifiedMemory={caps.IsUnifiedMemory}");
+
+    using var host = PinnedHostBuffer<float>.AllocateOptimal(gpuEngine, 1024);
+    host.Span.Fill(1.0f);
+    using var gpuBuf = GpuBuffer<float>.Allocate(gpuEngine, host.ReadOnlySpan);
+    DeviceSync.WaitForBuffer(gpuBuf);
+}
+catch (PlatformNotSupportedException ex)
+{
+    Console.WriteLine($"No bare-metal GPU detected (honest hardware gate): {ex.Message}");
+}
 ```
 
 Run the GPU discovery and offline `Glacier.Inference` probe demos:

@@ -5,10 +5,10 @@
 [![Docs & Labs CI](https://github.com/ian-cowley/Glacier.Ecosystem/actions/workflows/docs-check.yml/badge.svg)](https://github.com/ian-cowley/Glacier.Ecosystem/actions/workflows/docs-check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0891b2.svg)](LICENSE)
 [![.NET 10+](https://img.shields.io/badge/.NET-10%2B-512bd4.svg)](https://dotnet.microsoft.com/)
-[![46 Repositories](https://img.shields.io/badge/Public%20Repos-46-06b6d4.svg)](CATALOG.md)
+[![47 Repositories](https://img.shields.io/badge/Public%20Repos-47-06b6d4.svg)](CATALOG.md)
 [![Glacier Software](https://img.shields.io/badge/Glacier-Software-0891b2.svg)](https://glaciersoftware.dev/)
 
-**Glacier** is a suite of **46 active public `.NET 10+` repositories** built in pure C# to keep columnar analytics, scientific computing, computer vision, GraphRAG, and GPU inference inside one zero-copy process address space. Following the **Wave 1 & Wave 2 `v2.0.0` releases**, 16 core pillars ship unified multi-vendor GPU acceleration, Parquet v2 / standard Apache Arrow IPC, analytical T-SQL (`WITH` CTEs, window functions, set operations), DiskANN/Vamana + INT4 vector search, FlashAttention + `FP16`/`BF16` autograd, reactive DAG notebooks, and verified Native AOT analyzer safety.
+**Glacier** is a suite of **47 active public `.NET 10+` repositories** (46 library and app repositories plus this `Glacier.Ecosystem` hub) built in pure C# to keep columnar analytics, scientific computing, computer vision, GraphRAG, and GPU inference inside one zero-copy process address space. Following the **Wave 1 & Wave 2 `v2.0.0` releases**, 16 repositories across six pillars ship unified multi-vendor GPU acceleration, Parquet v2 / standard Apache Arrow IPC, analytical T-SQL (`WITH` CTEs, window functions, set operations), DiskANN/Vamana + INT4 vector search, FlashAttention + `FP16`/`BF16` autograd, reactive DAG notebooks, and verified Native AOT analyzer safety.
 
 ![Glacier Ecosystem Architecture](assets/ecosystem_architecture.jpg)
 
@@ -30,12 +30,12 @@ Glacier runs every layer natively on **.NET 10**:
 | Guide | What You Will Find | Best For |
 | :--- | :--- | :--- |
 | **[Your First 15 Minutes](GETTING_STARTED.md)** | Install `.NET 10`, pick a starting package, and run your first 10-line C# or notebook example | Newcomers starting from scratch |
-| **[Repository Catalog](CATALOG.md)** | Directory of all 46 active public Glacier repositories grouped by pillar and tier | Exploring what exists |
+| **[Repository Catalog](CATALOG.md)** | Directory of all 47 active public Glacier repositories (46 library & app repos + `Glacier.Ecosystem` hub) grouped by pillar and tier | Exploring what exists |
 | **[Python-to-Glacier Rosetta Stone](PYTHON_TO_GLACIER.md)** | Side-by-side mapping and code translations from 25+ Python libraries to Glacier C# | Python developers migrating |
 | **[Package Decision Guide](DECISION_GUIDE.md)** | Flowcharts and comparison tables resolving overlapping libraries | Choosing the right package |
 | **[Architecture Blueprint (Arc42)](ARCHITECTURE.md)** | Formal 12-section architecture (`DMC-GLACIER-ECOSYSTEM-040-001`) and C4 Mermaid models | Architects and contributors |
 | **[End-to-End Use Cases](use-cases/README.md)** | Six multi-package architectures combining 4–8 Glacier libraries in-process | Designing production systems |
-| **[4-Track Training & Labs](training/README.md)** | 4 tracks, 16 hands-on modules, and 10 guided `.glnb`/`.ipynb` labs for `Glacier.Notebook` | Onboarding engineers |
+| **[5-Track Training & Labs](training/README.md)** | 5 tracks, 20 hands-on modules, and 14 guided `.glnb`/`.ipynb` labs for `Glacier.Notebook` | Onboarding engineers |
 | **[Standards & Testing Playbook](STANDARDS_AND_TESTING.md)** | `GLACIER-STD-DOCS-001`, `0 B` allocation rules, security checks, and 6-pillar UI test gates | Maintainers and reviewers |
 
 ---

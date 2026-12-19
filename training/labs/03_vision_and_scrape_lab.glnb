@@ -14,7 +14,7 @@
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 03: HTML Extraction, RAG Markdown & Classical Vision 2.0\nCombine `Glacier.Scrape 2.0.0` DOM selection and `HtmlToMarkdownConverter` with `Glacier.Vision 2.0.0` grayscale, Sobel edges, and lossless WebP export.",
+      "Source": "# Lab 03: HTML Extraction, RAG Markdown & Classical Vision 2.0\nCombine `Glacier.Scrape 2.0.0` DOM selection and `HtmlToMarkdownConverter` with `Glacier.Vision 2.0.0` grayscale, Sobel edges, and lossless WebP export (no headless browser farm needed).",
       "Metadata": {}
     },
     {
@@ -26,7 +26,7 @@
     {
       "Id": "cell_cs_2",
       "Kind": "CSharp",
-      "Source": "using Glacier.Vision.Color;\nusing Glacier.Vision.Core;\nusing Glacier.Vision.Edges;\nusing Glacier.Vision.Io;\n\nusing var rgb = ProceduralPatterns.CreateSyntheticScene(256, 192);\nusing var gray = ImageBuffer.CreateGray8(256, 192);\nusing var edges = ImageBuffer.CreateGray8(256, 192);\nColorConverter.Rgb24ToGray8(rgb.AsReadOnlyView(), gray.AsView());\nEdgeDetectors.Sobel(gray.AsReadOnlyView(), edges.AsView());\nbyte[] webp = ImageCodecBridge.EncodeWebP(edges.AsReadOnlyView());\nConsole.WriteLine($\"Edge map computed cleanly: {edges.Width}x{edges.Height}, WebP={webp.Length} B\");\nDisplay(webp, title: \"Sobel Edges (WebP)\");",
+      "Source": "using Glacier.Vision.Color;\nusing Glacier.Vision.Core;\nusing Glacier.Vision.Edges;\nusing Glacier.Vision.Io;\n\nusing (var rgb = ProceduralPatterns.CreateSyntheticScene(256, 192))\nusing (var gray = ImageBuffer.CreateGray8(256, 192))\nusing (var edges = ImageBuffer.CreateGray8(256, 192))\n{\n    ColorConverter.Rgb24ToGray8(rgb.AsReadOnlyView(), gray.AsView());\n    EdgeDetectors.Sobel(gray.AsReadOnlyView(), edges.AsView());\n    byte[] webp = ImageCodecBridge.EncodeWebP(rgb.AsReadOnlyView());\n    byte[] pngEdges = ImageCodecBridge.EncodePng(edges.AsReadOnlyView());\n    Console.WriteLine($\"Edge map computed cleanly: {edges.Width}x{edges.Height}, SceneWebP={webp.Length} B, EdgesPng={pngEdges.Length} B\");\n    Display(pngEdges, title: \"Sobel Edges (PNG)\");\n}",
       "Metadata": {}
     }
   ]

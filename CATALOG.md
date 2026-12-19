@@ -1,9 +1,9 @@
-# Glacier Ecosystem Catalog (46 Active Public Repositories)
+# Glacier Ecosystem Catalog (47 Active Public Repositories: 46 Library & App Repositories + Glacier.Ecosystem Hub)
 
-Every active, non-archived public repository under [`github.com/ian-cowley`](https://github.com/ian-cowley) in the Glacier platform (46 repositories across six pillars plus this [`Glacier.Ecosystem`](https://github.com/ian-cowley/Glacier.Ecosystem) hub).
+Every active, non-archived public repository under [`github.com/ian-cowley`](https://github.com/ian-cowley) in the Glacier platform (**47 active public repositories**: 46 library and app repositories across six pillars plus this [`Glacier.Ecosystem`](https://github.com/ian-cowley/Glacier.Ecosystem) hub).
 
 > [!NOTE]
-> All repositories target **.NET 10** (`net10.0`) unless noted otherwise (`Glacier.Strix` targets bare-metal C++20 / Vulkan 1.4 on AMD Strix Point). Sixteen pillars across Wave 1 and Wave 2 ship **`v2.0.0`** releases with `<EnableTrimAnalyzer>true</EnableTrimAnalyzer>` and `<EnableAotAnalyzer>true</EnableAotAnalyzer>` hardening.
+> All repositories target **.NET 10** (`net10.0`) unless noted otherwise (`Glacier.Strix` targets bare-metal C++20 / Vulkan 1.4 on AMD Strix Point). Sixteen repositories across six pillars ship **`v2.0.0`** releases with `<EnableTrimAnalyzer>true</EnableTrimAnalyzer>`, `<EnableAotAnalyzer>true</EnableAotAnalyzer>` hardening, and dedicated `docs/tutorials/02_v2_deep_dive.md` guides.
 
 ---
 

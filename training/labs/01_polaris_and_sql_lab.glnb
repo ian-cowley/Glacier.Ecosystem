@@ -14,7 +14,7 @@
     {
       "Id": "cell_md_1",
       "Kind": "Markdown",
-      "Source": "# Lab 01: Columnar DataFrames & Embedded T-SQL 2.0\nRun each cell with `Shift+Enter` to build a `Glacier.Polaris` table, bind a reactive threshold `Slider`, and query it with CTEs and window functions in `Glacier.Sql 2.0.0`.",
+      "Source": "# Lab 01: Columnar DataFrames & Embedded T-SQL 2.0\nRun each cell with `Shift+Enter` to build a `Glacier.Polaris` table, bind a reactive threshold `Slider`, and query it with CTEs and window functions in `Glacier.Sql 2.0.0`—zero CSV-to-SQLite round-trips required.",
       "Metadata": {}
     },
     {

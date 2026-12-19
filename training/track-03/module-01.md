@@ -8,9 +8,9 @@
 
 ## Why This Matters
 
-In low-latency signal pipelines, vision filters, and token-decode loops, allocating small temporary arrays on every call looks harmless in isolation. Under load—at `10,000+` calls per second—those `double[]` and `float[]` buffers fill Gen0, trigger background GC pauses, and add millisecond tail-latency spikes right when callers expect predictable sub-millisecond timing.
+In low-latency signal pipelines, vision filters, and token-decode loops, allocating small temporary arrays on every call looks harmless in isolation—until you run at `10,000+` calls per second and watch Gen0 turn into your bottleneck. Those `double[]` and `float[]` buffers trigger background GC pauses right when callers expect predictable sub-millisecond timing.
 
-Glacier libraries separate **setup allocation** (one-time workspace creation or caller-owned output buffers) from **steady-state execution** (`0 B` managed heap growth inside hot loops). You verify that guarantee with `GC.GetAllocatedBytesForCurrentThread()` after JIT warm-up rather than guessing from code inspection.
+Glacier libraries separate **setup allocation** (one-time workspace creation or caller-owned output buffers) from **steady-state execution** (`0 B` managed heap growth inside hot loops). `Glacier.Vision 2.0.0` takes this further with `VisionArena` (`VisionArena.ThreadShared.EnterScope()`) for bump-allocated 64-byte-aligned scratch slabs, while `Glacier.Onnx 2.0.0` reuses `ExecutionWorkspace` across runs. You verify that guarantee with `GC.GetAllocatedBytesForCurrentThread()` after JIT warm-up rather than guessing from code inspection.
 
 ---
 
@@ -93,6 +93,20 @@ static void ComputeCenteredEnergySpan(ReadOnlySpan<double> signal, Span<double> 
 When a kernel needs internal scratch buffers (for example, `Fft.Forward` twiddle steps or filter delay lines), split by size:
 1. Small fixed bounds (`<= 256` elements): allocate on the stack with `stackalloc double[len]`.
 2. Larger or unbounded lengths: rent from `ArrayPool<double>.Shared.Rent(len)` and return the exact rented array inside `finally` (never `Clear` unless holding references or secrets).
+
+### Nested Scratch Scopes With `Glacier.Vision 2.0.0` `VisionArena`
+
+For multi-stage image pipelines (such as Canny hysteresis or Lucas-Kanade optical flow), even `ArrayPool<T>.Shared` bucket lookups add bookkeeping per stage. `VisionArena.ThreadShared` hands out 64-byte-aligned `Span<T>` and `ImageView<T>` slices from an unmanaged slab and rewinds the bump offset on scope disposal:
+
+```csharp
+using Glacier.Vision.Core;
+
+using (var scope = VisionArena.ThreadShared.EnterScope())
+{
+    ImageView<byte> scratch = VisionArena.ThreadShared.AllocateView<byte>(640, 480, clear: false);
+    scratch.GetRow(0).Fill(255);
+} // Offset rewinds deterministically; 0 B managed heap allocation
+```
 
 ### Probing Steady-State Allocations in `Glacier.Sci.Demo`
 

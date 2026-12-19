@@ -10,9 +10,9 @@
 
 ## 1. Why This Matters
 
-In-process `bunit` tests prove that Razor templates emit valid markup, yet they cannot catch WebView2 layout clipping, CSS zoom overflow at `110%`, slow IPC hangs, or orphan child processes left running after a test crash. At the same time, desktop shells store API keys locally and open network sockets that require fast span-level cryptography and regular Post-Quantum Cryptography (PQC) audits.
+In-process `bunit` tests prove that Razor templates emit valid markup, yet they cannot catch WebView2 layout clipping, CSS zoom overflow at `110%`, slow IPC hangs, or zombie `msedgewebview2.exe` processes left behind holding locks on `bin/` after a test crash. At the same time, desktop shells store API keys locally and open network sockets that require fast span-level cryptography and regular Post-Quantum Cryptography (PQC) audits.
 
-Pillars 5 and 6 of Glacier's QA standard close the loop: live `Microsoft.Playwright` sessions attach to the compiled desktop executable over Chromium DevTools Protocol (`ConnectOverCDPAsync`), verify responsive containment and `finally` process-tree cleanup, and pair with `Glacier.Codec` span AEAD/PQC primitives and `Glacier.Shield` read-only security scans.
+Pillars 5 and 6 of Glacier's QA standard close the loop: live `Microsoft.Playwright` sessions attach to the compiled desktop executable over Chromium DevTools Protocol (`ConnectOverCDPAsync`), verify responsive containment and `finally` process-tree cleanup across `Studio`, `Notebook 2.0.0`, `Vision 2.0.0`, and `Scrape 2.0.0`, and pair with `Glacier.Codec` span AEAD/PQC primitives and `Glacier.Shield` read-only security scans.
 
 ---
 
@@ -56,9 +56,10 @@ flowchart TB
 
 ```powershell
 # Run Playwright WebView2 E2E after building Release
-dotnet build Glacier.Studio/src/Glacier.Studio/Glacier.Studio.csproj -c Release
+dotnet build Glacier.Studio/src/Glacier.Studio/Glacier.Studio.csproj -c Release -p:NuGetAudit=false
 $env:GLACIER_RUN_E2E = "1"
-dotnet test Glacier.Studio/tests/Glacier.Studio.Tests/Glacier.Studio.Tests.csproj -c Release --filter "Category=E2E"
+dotnet test Glacier.Studio/tests/Glacier.Studio.Tests/Glacier.Studio.Tests.csproj -c Release -p:NuGetAudit=false --filter "Category=E2E"
+dotnet test Glacier.Notebook/tests/Glacier.Notebook.Tests/Glacier.Notebook.Tests.csproj -c Release -p:NuGetAudit=false --filter "Category=E2E"
 ```
 
 ### Span Cryptography (`Glacier.Codec`) & Read-Only PQC Audits (`Glacier.Shield`)

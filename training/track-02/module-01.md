@@ -98,17 +98,17 @@ using var hnsw = new HnswVectorIndex(storage, m: 16, efConstruction: 64);
 
 float[] rateVec = new float[dim];
 rateVec[0] = 1.0f;
-hnsw.Add(0, rateVec);
+hnsw.Add(rateVec, "rate-limit");
 
 float[] tlsVec = new float[dim];
 tlsVec[1] = 1.0f;
-hnsw.Add(1, tlsVec);
+hnsw.Add(tlsVec, "tls");
 
 float[] query = new float[dim];
 query[0] = 0.99f;
 query[1] = 0.14f;
 
-Span<SearchResult> topK = stackalloc SearchResult[2];
+var topK = new SearchResult[2];
 int found = hnsw.Search(query, topK, efSearch: 32);
 Console.WriteLine($"Top hit id={topK[0].Id}, score={topK[0].Score:F4} (found={found})");
 ```
@@ -133,7 +133,7 @@ Expected output summary (CPU path, plus NVIDIA RTX line when CUDA is present):
 
 1. **Sharing `IVectorStorage` across two indexes and disposing one early:** By default, `VectorIndex` and `HnswVectorIndex` dispose the underlying `IVectorStorage` when disposed (`leaveStorageOpen: false`). Pass `leaveStorageOpen: true` on `VectorIndex(storage, leaveStorageOpen: true)` whenever multiple indexes share one storage backend.
 2. **Comparing raw unnormalized embeddings under dot-product metrics:** `HnswVectorIndex` cosine scoring expects normalized vectors or consistent scale. Normalize embeddings upfront (or inspect `Glacier.Rag.Embeddings.SimdEmbeddingMath.NormalizeL2InPlace`) before calling `Add` so score thresholds remain predictable.
-3. **Allocating `SearchResult[]` inside tight retrieval loops:** Calling array-returning `Search` allocates a managed array on every query. Use the `Search(ReadOnlySpan<float> query, Span<SearchResult> destination, int efSearch)` overload with `stackalloc SearchResult[topK]` to keep steady-state allocations at `0 B`.
+3. **Allocating a fresh `SearchResult[]` on every query inside tight retrieval loops:** Calling array-returning `Search` allocates a new managed array on every query. Reuse one pre-allocated `var hits = new SearchResult[topK];` buffer across calls via `Search(ReadOnlySpan<float> query, Span<SearchResult> destination, int efSearch)` (note that `SearchResult` contains a `string Metadata` reference, so `stackalloc SearchResult[]` is disallowed by C# `CS0208`).
 4. **Assuming `LazyDocNode` keeps relative file paths safe without checks:** When persisting trees with `TreeSerializer.Serialize(root, "./doc_cache")`, node IDs reject path traversal sequences (`/`, `\`, `:`, `..`). Keep cached directory roots isolated per document collection.
 
 ---
@@ -176,10 +176,10 @@ Console.WriteLine($"Extracted {written} structural patches from Recovery section
 
 using var storage = new InMemoryVectorStorage(dimensions: 8);
 using var hnsw = new HnswVectorIndex(storage, m: 16, efConstruction: 32);
-hnsw.Add(0, new float[] { 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f });
-hnsw.Add(1, new float[] { 0f, 1f, 0f, 0f, 0f, 0f, 0f, 0f });
+hnsw.Add(new float[] { 1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f }, "checkpoints");
+hnsw.Add(new float[] { 0f, 1f, 0f, 0f, 0f, 0f, 0f, 0f }, "recovery");
 
-Span<SearchResult> hits = stackalloc SearchResult[1];
+var hits = new SearchResult[1];
 float[] query = [0.05f, 0.99f, 0f, 0f, 0f, 0f, 0f, 0f];
 
 // Warm JIT before checking allocations

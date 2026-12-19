@@ -1,0 +1,63 @@
+{
+  "Id": "lab12formatsdata12",
+  "Title": "Lab 12: Glacier.Formats 2.0 & Glacier.Data 2.0",
+  "FormatVersion": "2.0",
+  "ExecutionMode": "ReactiveDag",
+  "CreatedUtc": "2026-12-16T05:50:00Z",
+  "ModifiedUtc": "2026-12-16T06:08:00Z",
+  "Metadata": {
+    "track": "Track 5 - Module 4",
+    "author": "Glacier Software",
+    "ecosystem": "Glacier v2.0.0"
+  },
+  "Cells": [
+    {
+      "Id": "cell_md_1",
+      "Kind": "Markdown",
+      "Source": "# Lab 12: Parquet v2, `ARROW1` IPC & `Glacier.Data 2.0` AMP Training\n\nNothing humbles a fast GPU quite like waiting on a single thread to unpack rows and convert Python objects into floats. `Glacier.Formats 2.0.0` writes and reads Parquet v2 (`DATA_PAGE_V2`, `Zstd`, `ColumnIndex`/`OffsetIndex`, Split Block `ParquetBloomFilter`) and standard `ARROW1` FlatBuffers IPC in pure C#, while `Glacier.Data 2.0.0` streams those shards through `PinnedBatchMemoryPool`, `AsyncPrefetchDataLoader`, and `GlacierModel` with `BFloat16` AMP and `GradScaler`.\n\n## Step 1: Write Parquet v2 (`Zstd` + Bloom) and `ARROW1` IPC, Then Push Down a Predicate\n\nRun this cell to serialize a `Glacier.Polaris` `DataFrame` to Parquet v2 and `ARROW1` IPC, then inspect Bloom-filter + column-projection pruning with `ParquetReader`.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_1",
+      "Kind": "CSharp",
+      "Source": "using System;\nusing System.Collections.Generic;\nusing System.IO;\nusing Glacier.Formats.Arrow;\nusing Glacier.Formats.Parquet;\nusing Glacier.Polaris;\nusing Glacier.Polaris.Data;\n\nstring labTempDir = Path.Combine(Path.GetTempPath(), \"glacier_lab12_\" + Guid.NewGuid().ToString(\"N\"));\nDirectory.CreateDirectory(labTempDir);\nstring pqShardPath = Path.Combine(labTempDir, \"shard_0.parquet\");\n\nint prunedColCount = 0;\nbyte[] arrowBytes;\nIReadOnlyList<ArrowRecordBatch> roundTrippedArrow;\nusing (var rawDf = new DataFrame([\n    new Float32Series(\"x0\", [0.10f, 0.20f, 0.85f, 0.90f, 0.15f, 0.80f]),\n    new Float32Series(\"x1\", [0.15f, 0.25f, 0.75f, 0.85f, 0.30f, 0.95f]),\n    new Int32Series(\"y\", [0, 0, 1, 1, 0, 1]),\n    Utf8StringSeries.FromStrings(\"split\", [\"train\", \"train\", \"train\", \"train\", \"eval\", \"eval\"])\n]))\n{\n    ArrowRecordBatch fullBatch = rawDf.ToArrowRecordBatch();\n    ParquetWriter.WriteFile(pqShardPath, fullBatch, new ParquetWriteOptions\n    {\n        Codec = CompressionCodec.Zstd,\n        PageVersion = ParquetPageVersion.V2,\n        WriteBloomFilters = true,\n        WritePageIndex = true\n    });\n\n    ArrowRecordBatch prunedPq = ParquetReader.ReadFile(pqShardPath, new ParquetReadOptions\n    {\n        Columns = [\"x0\", \"y\"],\n        Predicate = ParquetPredicate.Eq(\"split\", ParquetValue.FromString(\"train\"))\n    });\n    prunedColCount = prunedPq.ColumnCount;\n\n    arrowBytes = ApacheArrowIpcWriter.WriteFileToBytes(fullBatch.Schema, [fullBatch]);\n    roundTrippedArrow = ApacheArrowIpcReader.ReadBytes(arrowBytes);\n}\n\nConsole.WriteLine($\"Parquet v2 bytes={new FileInfo(pqShardPath).Length}, PrunedCols={prunedColCount}, ARROW1 rows={roundTrippedArrow[0].RowCount}\");",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_2",
+      "Kind": "Markdown",
+      "Source": "## Step 2: Stream `ShardedParquetDataset` and Train `GlacierModel` With `AmpDType.BFloat16`\n\nNext, feed the Parquet v2 shard straight into `ShardedParquetDataset` with column projection, then train a `Sequential` classifier over `PinnedBatchMemoryPool` + `AsyncPrefetchDataLoader` with `BFloat16` mixed precision and 2-step gradient accumulation.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_2",
+      "Kind": "CSharp",
+      "Source": "using System;\nusing Glacier.Data;\nusing Glacier.Data.Training;\nusing Glacier.Tensor.Autograd;\nusing Glacier.Tensor.Core;\nusing Glacier.Tensor.Layers;\nusing Glacier.Tensor.Optimizers;\n\nvar shardedPq = new ShardedParquetDataset([pqShardPath], new ShardedParquetOptions\n{\n    FeatureColumns = [\"x0\", \"x1\"],\n    LabelColumns = [\"y\"],\n    UseBloomFilters = true\n});\n\nint pqSamplesRead = 0;\nforeach (TensorSample sample in shardedPq.Enumerate())\n{\n    using (sample) pqSamplesRead++;\n}\n\nTrainingHistory trainHistory;\nusing (var featT = TensorFloatExtensions.RandomUniform([12, 4], -1f, 1f, seed: 7))\nusing (var lblT = Tensor<float>.Zeros(12, 2))\n{\n    for (int i = 0; i < 12; i++) lblT[i, i % 2] = 1.0f;\n\n    using (var tensorDs = new TensorDataset(featT, lblT))\n    using (var batchPool = new PinnedBatchMemoryPool())\n    using (var dataLoader = new AsyncPrefetchDataLoader(tensorDs, new DataLoaderOptions\n    {\n        BatchSize = 4,\n        Shuffle = true,\n        Seed = 42,\n        UsePinnedMemory = true\n    }, batchPool))\n    using (var net = new Sequential(new Linear(4, 8, seed: 1), new Linear(8, 2, seed: 2)))\n    using (var adamW = new AdamW(net.Parameters, lr: 0.02f))\n    using (var model = new GlacierModel(net))\n    {\n        model.Compile(adamW, LossKind.CrossEntropy, new TrainingOptions\n        {\n            MixedPrecision = AmpDType.BFloat16,\n            GradientAccumulationSteps = 2,\n            MaxGradNorm = 1.0f,\n            UseActivationCheckpointing = true\n        }, [GlacierMetrics.Accuracy()]);\n\n        trainHistory = model.Fit(dataLoader, epochs: 3);\n    }\n}\nConsole.WriteLine($\"Streamed {pqSamplesRead} Parquet samples; trained {trainHistory.Epochs.Count} BF16 epochs.\");",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_3",
+      "Kind": "Markdown",
+      "Source": "## Your Turn: Exercise\n\nHalf-precision gradients occasionally overflow to `Infinity`. Exercise `GradScaler`: initialize a scaler at `initScale: 1024f`, inspect an unscaled finite gradient vs. a simulated `float.PositiveInfinity` gradient overflow, confirm `scaler.Step(...)` skips the corrupted update and `scaler.Update()` halves `ScaleFactor` to `512f`, and delete `labTempDir`.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_3",
+      "Kind": "CSharp",
+      "Source": "// Exercise: GradScaler overflow detection + backoff + temp cleanup\nusing Glacier.Tensor.Autograd;\nusing Glacier.Tensor.Core;\nusing Glacier.Tensor.Layers;\nusing Glacier.Tensor.Optimizers;\n\nvar scaler = new GradScaler(initScale: 1024.0f, backoffFactor: 0.5f, growthInterval: 2);\nbool overflowStepRan;\nbool sawInf;\nfloat backedOffScale;\nusing (var probeNet = new Sequential(new Linear(2, 2, seed: 1)))\nusing (var probeAdam = new AdamW(probeNet.Parameters, lr: 0.01f))\nusing (var probeParam = TensorFloatExtensions.Ones(2, 2))\nusing (var probeGrad = Tensor<float>.Zeros(2, 2))\n{\n    probeParam.Grad = probeGrad;\n    probeParam.Grad.AsSpan().Fill(float.PositiveInfinity);\n\n    overflowStepRan = scaler.Step(probeAdam, [probeParam]);\n    sawInf = scaler.FoundInf;\n    scaler.Update();\n    backedOffScale = scaler.ScaleFactor;\n    probeParam.Grad = null;\n}\n\nif (Directory.Exists(labTempDir)) Directory.Delete(labTempDir, recursive: true);\nConsole.WriteLine($\"Overflow stepRan={overflowStepRan}, FoundInf={sawInf}, NewScale={backedOffScale}\");",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_md_4",
+      "Kind": "Markdown",
+      "Source": "## Verify Your Output\n\nConfirm column projection + `ARROW1` magic bytes round-tripped, `ShardedParquetDataset` enumerated all `6` rows, `GlacierModel.Fit` ran `3` epochs, and `GradScaler` halved `ScaleFactor` cleanly on overflow.",
+      "Metadata": {}
+    },
+    {
+      "Id": "cell_cs_4",
+      "Kind": "CSharp",
+      "Source": "if (prunedColCount != 2)\n    throw new InvalidOperationException($\"Expected 2 projected columns, got {prunedColCount}.\");\nif (roundTrippedArrow[0].RowCount != 6 || arrowBytes[0] != (byte)'A' || arrowBytes[1] != (byte)'R')\n    throw new InvalidOperationException(\"ARROW1 round-trip failed.\");\nif (pqSamplesRead != 6 || trainHistory.Epochs.Count != 3)\n    throw new InvalidOperationException($\"Unexpected Parquet sample or epoch count: {pqSamplesRead}, {trainHistory.Epochs.Count}.\");\nif (overflowStepRan || !sawInf || MathF.Abs(backedOffScale - 512.0f) > 1e-4f)\n    throw new InvalidOperationException($\"GradScaler overflow handling failed: ran={overflowStepRan}, scale={backedOffScale}.\");\n\nConsole.WriteLine(\"Lab 12 Verification: PASS (Formats 2.0 Parquet v2/ARROW1 + Data 2.0 AMP/GradScaler)\");",
+      "Metadata": {}
+    }
+  ]
+}

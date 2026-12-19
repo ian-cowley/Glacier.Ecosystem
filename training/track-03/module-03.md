@@ -79,7 +79,23 @@ StateDict.FromLayer(net).SaveSafeTensors("vision_ckpt.safetensors");
 OnnxGraphExporter.Export(net, [1, 3, 16, 16], "vision_net.onnx");
 ```
 
-When `tape.Dispose()` runs at the end of each epoch, all intermediate activations registered via `AutogradTape.TrackOwned` are released immediately back to unmanaged memory.
+When `tape.Dispose()` runs at the end of each epoch, all intermediate activations registered via `AutogradTape.TrackOwned` are released immediately back to unmanaged memory. For deeper transformers, wrapping forward evaluation in `CheckpointScope.Run(net, x)` drops activation VRAM/RAM by recomputing forward slices on demand during `Backward`, while `FlashAttentionKernels.Forward(q, k, v, outTensor, isCausal: true, logSumExpOut: lse)` avoids materializing the full `O(seqQ * seqK)` score matrix:
+
+```csharp
+using Glacier.Tensor.Compute;
+
+using var q = TensorFloatExtensions.RandomUniform([1, 4, 64, 32], -1f, 1f, seed: 1);
+using var k = TensorFloatExtensions.RandomUniform([1, 4, 64, 32], -1f, 1f, seed: 2);
+using var v = TensorFloatExtensions.RandomUniform([1, 4, 64, 32], -1f, 1f, seed: 3);
+using var attnOut = new Tensor<float>(1, 4, 64, 32);
+using var lse = new Tensor<float>(1, 4, 64);
+
+FlashAttentionKernels.Forward(q, k, v, attnOut, isCausal: true, logSumExpOut: lse);
+```
+
+### Paired `Glacier.Data 2.0.0` `BFloat16` AMP & `GradScaler` Training
+
+Rather than writing custom micro-batch accumulation loops, `Glacier.Data 2.0.0` wires `PinnedBatchMemoryPool`, `AsyncPrefetchDataLoader`, `AmpDType.BFloat16` / `Float16` (`GradScaler`), and `FsdpShardGroup` behind `GlacierModel.Compile(..., new TrainingOptions { ... })` (see [Lab 12](../labs/12_formats_v2_and_data_loader_lab.glnb) for an end-to-end runnable walkthrough).
 
 ### Outlier Rotation & Block Quantization (`Glacier.Quant.Demo`)
 
