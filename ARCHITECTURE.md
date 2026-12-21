@@ -8,13 +8,13 @@
 
 ## 1. Introduction and Goals
 
-Glacier is an integrated ecosystem of **47 active public `.NET 10+` repositories** (46 library & app repositories plus this `Glacier.Ecosystem` architecture hub) delivering columnar analytics, relational SQL, scientific computing, computer vision, document extraction, scraping, vector/graph retrieval, LLM inference, bare-metal GPU compute, and native desktop/web UIs inside one managed process. Sixteen repositories across six pillars ship **`v2.0.0`** releases.
+Glacier is an integrated ecosystem of **47 active public `.NET 10+` repositories** (46 library & app repositories plus this `Glacier.Ecosystem` architecture hub) delivering columnar analytics, relational SQL, scientific computing, computer vision, document extraction, scraping, vector/graph retrieval, LLM inference, bare-metal GPU compute, and native desktop/web UIs inside one managed process. Sixteen repositories across six pillars ship `v2.0+` releases, and 22 repositories updated on `2026-12-21` add hardware-verified **Apple Silicon M6 Metal 4 (`MTLGPUFamilyApple11`)** and **ARM64 NEON (`AdvSimd.Arm64`)** execution ([APPLE_SILICON_M6_BENCHMARKS.md](APPLE_SILICON_M6_BENCHMARKS.md)).
 
 | Priority | Quality Goal | Concrete Engineering Target |
 | :---: | :--- | :--- |
 | **1** | **Zero-Copy In-Process Interop** | Share `Span<T>`, Parquet v2 / Arrow IPC (`ARROW1`) buffers, CSR arrays, and unified `GpuBuffer<T>` slabs without JSON, Pickle, or IPC serialization. |
 | **2** | **Zero Steady-State Heap Allocation** | Hot compute, tokenization, `ExecutionWorkspace`, and pixel kernels allocate `0 B` in steady state (`GC.GetAllocatedBytesForCurrentThread()`). |
-| **3** | **Hardware SIMD & Bare-Metal GPU** | Dispatch `Vector512<T>`, `Vector256<T>`, `Vector128<T>`, and unified `Glacier.Gpu 2.0.0` kernels across NVIDIA CUDA PTX, AMD ROCm/HIP COv5 `.hsaco`, Vulkan 1.3 SPIR-V, and Direct3D 12 / DirectML. |
+| **3** | **Hardware SIMD & Bare-Metal GPU** | Dispatch `Vector512<T>`, `Vector256<T>`, `Vector128<T>`, ARM64 NEON (`AdvSimd.Arm64`), and unified `Glacier.Gpu 2.1.0` kernels across NVIDIA CUDA PTX, AMD ROCm/HIP COv5 `.hsaco`, Vulkan 1.3 SPIR-V, Direct3D 12 / DirectML, and Apple Metal 4 (`MTLGPUFamilyApple11` UMA). |
 | **4** | **Native AOT & Fast Cold Start** | Core libraries compile cleanly under `<IsAotCompatible>true</IsAotCompatible>`, `<EnableTrimAnalyzer>true</EnableTrimAnalyzer>`, and `<EnableAotAnalyzer>true</EnableAotAnalyzer>` for sub-15 ms CLI and service startup. |
 | **5** | **Uniform Quality & Zero Secrets** | Enforce `TreatWarningsAsErrors`, Cobertura coverage gates, automated UI chrome/E2E audits, honest hardware gating, and secret scans. |
 
@@ -53,10 +53,10 @@ Glacier is an integrated ecosystem of **47 active public `.NET 10+` repositories
 flowchart TD
     Dev["Developer / Data Scientist"] -->|"Interactive C#, SQL 2.0, Reactive DAG, Plots"| NB["Glacier.Notebook 2.0 / Studio / SpanCoder"]
     Web["Web & API Clients"] -->|"HTTP/1.1, OpenAI, KServe v2"| Serve["Glacier.Serve"]
-    NB -->|"In-Process Zero-Copy Calls"| Core["Glacier Core Engines\n(Polaris, Sql 2.0, Sci, ML 2.0, Vision 2.0, Onnx 2.0, Vector 2.0, Tensor 2.0)"]
+    NB -->|"In-Process Zero-Copy Calls"| Core["Glacier Core Engines\n(Polaris, Sql 2.0, Sci 1.1, ML 2.1, Vision 2.1, Onnx 2.1, Vector 2.1, Tensor 2.1)"]
     Serve -->|"Continuous Batching"| Core
     Core -->|"Zero-Copy Buffers"| Storage["Local Storage\n(Parquet v2, Arrow IPC ARROW1, GGUF, WAL)"]
-    Core -->|"Glacier.Gpu 2.0.0 Fabric"| GPU["Physical Hardware\n(AVX-512 CPU, CUDA PTX, ROCm/HIP COv5, Vulkan 1.3, D3D12)"]
+    Core -->|"Glacier.Gpu 2.1.0 Fabric"| GPU["Physical Hardware\n(AVX-512 / ARM64 NEON, CUDA PTX, ROCm/HIP COv5, Vulkan 1.3, D3D12, Metal 4 Apple11)"]
 
     style Dev fill:#131419,stroke:#8b93a3,color:#e5e7eb
     style Web fill:#131419,stroke:#8b93a3,color:#e5e7eb
@@ -74,7 +74,7 @@ flowchart TD
 Glacier resolves Python's serialization bottleneck with five structural choices:
 - **Strict Dependency Tiering (Tiers 0–4):** Storage, formats, and math primitives sit at Tier 0/1 with zero circular dependencies, allowing higher-level engines (`Rag`, `Inference`, `Data`, `Notebook`) to share memory directly.
 - **Structure-of-Arrays (SoA) & CSR Arenas:** Graphs (`Glacier.Graph`), DOM trees (`Glacier.Scrape`), sparse matrices (`Glacier.Sci`), and DataFrames (`Glacier.Polaris`) store flat primitive arrays instead of pointer-heavy object graphs.
-- **Unified Multi-Vendor GPU Fabric (`Glacier.Gpu 2.0.0`):** `GpuBuffer<T>` (`GpuBackendKind`), `DeviceSync`, `PinnedHostBuffer<T>`, `GpuBufferPool<T>`, `VulkanMegaArena`, `D3D12TransferContext`, and multi-arch Code Object V5 `HsacoBundle` power device-resident `DeviceResidentTensor<T>`, `GpuPlotContext`, `GpuVectorAccelerator`, `GpuMlAccelerator`, `VisionGpuContext`, and `Glacier.Onnx.Gpu` across NVIDIA CUDA, AMD ROCm/HIP, Vulkan 1.3, and Direct3D 12 with loud hardware failure instead of silent CPU spoofing.
+- **Unified Multi-Vendor GPU Fabric (`Glacier.Gpu 2.1.0`):** `GpuBuffer<T>` (`GpuBackendKind`), `DeviceSync`, `PinnedHostBuffer<T>`, `GpuBufferPool<T>`, `VulkanMegaArena`, `D3D12TransferContext`, zero-copy Apple Metal 4 (`MTLStorageModeShared` UMA on `MTLGPUFamilyApple11`), and multi-arch Code Object V5 `HsacoBundle` power device-resident `DeviceResidentTensor<T>`, `GpuPlotContext`, `GpuVectorAccelerator`, `GpuMlAccelerator`, `VisionGpuContext`, and `Glacier.Onnx.Gpu` across NVIDIA CUDA, AMD ROCm/HIP, Vulkan 1.3, Direct3D 12, and Apple Silicon with loud hardware failure instead of silent CPU spoofing.
 - **Paged Virtualization & Reactive DAG Execution:** `Glacier.Inference` / `Glacier.Serve` page KV-cache memory in fixed 16-token blocks (`PagedAttention`), while `Glacier.Notebook 2.0` (`CellDependencyAnalyzer`) orders C# and `Glacier.Sql 2.0` cells in a reactive topological DAG alongside Roslyn IntelliSense and two-way widgets.
 - **Direct Hardware Dispatch:** Compute-heavy libraries (`Glacier.Tensor`, `Glacier.Gpu`, `Glacier.Sci`, `Glacier.Vision`, `Glacier.Onnx`) check `Vector512.IsHardwareAccelerated` / `Vector256` / `Vector128` at JIT/AOT time and dispatch native GPU compute pipelines directly.
 
@@ -102,11 +102,11 @@ Glacier resolves Python's serialization bottleneck with five structural choices:
   'fontFamily': 'Inter, Segoe UI, sans-serif'
 }}}%%
 flowchart BT
-    T0["Tier 0 — Core Formats & Data Primitives\nPolaris · Formats 2.0 · Storage · Chrono · DocTree · Onnx 2.0 · RingBuffer"]
-    T1["Tier 1 — Indexing, SQL, Crypto & Scraping\nSql 2.0 · Graph · Vector 2.0 · Bundle · Codec · Compute · Gpu 2.0 · Grep · Scrape 2.0"]
-    T2["Tier 2 — Math, ML, Vision, PDF, Autograd & Quantization\nSci · ML 2.0 · Vision 2.0 · Pdf · Tensor 2.0 · Quant · Tune · Rag · MemEx · Clavier"]
-    T3["Tier 3 — Serving, Inference & Distributed Fleets\nInference · Serve · Cluster · Data 2.0 · Media · Engine · Inkling2"]
-    T4["Tier 4 — Desktop Apps, IDEs, CLIs & Tools\nNotebook 2.0 · Studio · SpanCoder · Showcase · Desktop 2.0 · Mobile 2.0 · Plot 2.0 · Graphics 2.0 · Forge · Cli · Remote · Shield · Game 2.0"]
+    T0["Tier 0 — Core Formats & Data Primitives\nPolaris 1.2.11 · Formats 2.1 · Storage 1.3 · Chrono · DocTree · Onnx 2.1 · RingBuffer"]
+    T1["Tier 1 — Indexing, SQL, Crypto & Scraping\nSql 2.0 · Graph · Vector 2.1 · Bundle · Codec 1.8 · Compute · Gpu 2.1 · Grep · Scrape 2.0"]
+    T2["Tier 2 — Math, ML, Vision, PDF, Autograd & Quantization\nSci 1.1 · ML 2.1 · Vision 2.1 · Pdf · Tensor 2.1 · Quant 1.7 · Tune 1.10 · Rag · MemEx 1.6.3 · Clavier 1.3"]
+    T3["Tier 3 — Serving, Inference & Distributed Fleets\nInference 1.16 · Serve 1.12 · Cluster 1.5 · Data 2.0 · Media 1.3 · Engine · Inkling2"]
+    T4["Tier 4 — Desktop Apps, IDEs, CLIs & Tools\nNotebook 2.0 · Studio · SpanCoder · Showcase · Desktop 2.0 · Mobile 2.0 · Plot 2.1 · Graphics 2.1 · Forge · Cli · Remote · Shield · Game 2.1"]
 
     T0 --> T1 --> T2 --> T3 --> T4
 
@@ -213,7 +213,7 @@ classDiagram
 
 ## 11. Risks and Technical Debt
 
-- **Windows/Linux Driver Parity & Apple Hardware Gating:** NVIDIA CUDA PTX (`sm_89`), AMD ROCm/HIP Code Object V5 `.hsaco` (`gfx1100`, `gfx1150`, `gfx1200`, `gfx90a`, `gfx942`), Vulkan 1.3 SPIR-V, and Direct3D 12 are hardware-verified on Windows 11; explicit `GpuTarget` requests throw `PlatformNotSupportedException` rather than spoofing CPU fallback. Apple Metal (`MetalComputeEngine`, `MetalSwapchain`, `MetalMobileSwapchain`) remains hardware-gated until verified on physical `osx-arm64`/`ios-arm64` devices.
+- **Windows/Linux Driver Parity & Apple Silicon Verification:** NVIDIA CUDA PTX (`sm_89`), AMD ROCm/HIP Code Object V5 `.hsaco` (`gfx1100`, `gfx1150`, `gfx1200`, `gfx90a`, `gfx942`), Vulkan 1.3 SPIR-V, and Direct3D 12 are hardware-verified on Windows 11. On `2026-12-21`, compute and NEON paths across 20 backend repositories (plus `Glacier.Compute`) were hardware-verified on Apple M6 (`macOS 27.3`, `MTLGPUFamilyApple11`, `AdvSimd.Arm64`, 32 GiB UMA); see [APPLE_SILICON_M6_BENCHMARKS.md](APPLE_SILICON_M6_BENCHMARKS.md). Explicit `GpuTarget` requests throw `PlatformNotSupportedException` rather than spoofing CPU fallback. Two ARM64 gaps remain open: `Glacier.Codec` GHASH runs scalar outside x86-64 `PCLMULQDQ`, and `Glacier.Cluster` `fp8_quantize` uses a scalar loop. GUI swapchains (`MetalSwapchain`, `MetalMobileSwapchain`) were not tested in the headless M6 suite.
 - **Offline Multi-Repo NuGet Graph:** Standalone builds resolve peer Glacier packages from GitHub Packages or local sibling checkouts via `UseLocalProjectReferences`.
 
 ---
