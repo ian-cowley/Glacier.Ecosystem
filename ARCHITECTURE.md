@@ -105,7 +105,7 @@ flowchart BT
     T0["Tier 0 — Core Formats & Data Primitives\nPolaris · Formats 2.0 · Storage · Chrono · DocTree · Onnx 2.0 · RingBuffer"]
     T1["Tier 1 — Indexing, SQL, Crypto & Scraping\nSql 2.0 · Graph · Vector 2.0 · Bundle · Codec · Compute · Gpu 2.0 · Grep · Scrape 2.0"]
     T2["Tier 2 — Math, ML, Vision, PDF, Autograd & Quantization\nSci · ML 2.0 · Vision 2.0 · Pdf · Tensor 2.0 · Quant · Tune · Rag · MemEx · Clavier"]
-    T3["Tier 3 — Serving, Inference & Distributed Fleets\nInference · Serve · Cluster · Data 2.0 · Media · Strix · Inkling2"]
+    T3["Tier 3 — Serving, Inference & Distributed Fleets\nInference · Serve · Cluster · Data 2.0 · Media · Engine · Inkling2"]
     T4["Tier 4 — Desktop Apps, IDEs, CLIs & Tools\nNotebook 2.0 · Studio · SpanCoder · Showcase · Desktop 2.0 · Mobile 2.0 · Plot 2.0 · Graphics 2.0 · Forge · Cli · Remote · Shield · Game 2.0"]
 
     T0 --> T1 --> T2 --> T3 --> T4
@@ -157,7 +157,7 @@ sequenceDiagram
 | **Library NuGet Consumption** | Tier 0–3 engines (`Polaris`, `Formats 2.0`, `Sql 2.0`, `Sci`, `Vision 2.0`, `Onnx 2.0`, `Scrape 2.0`, `Tensor 2.0`, `Data 2.0`, `Rag`) | NuGet packages (`PackageReference` / local `ProjectReference`) |
 | **Serverless / Edge CLI** | `Glacier.Cli`, `Glacier.Scrape.Cli`, `Glacier.Onnx.Cli`, `Glacier.Vision.Cli`, `Glacier.Shield`, `Glacier.Forge`, `Glacier.Pdf` | Native AOT single-file binary (`<EnableTrimAnalyzer>`, `<EnableAotAnalyzer>`, `<15 ms` startup) |
 | **Desktop Workbenches** | `Glacier.Notebook 2.0`, `Glacier.Studio`, `SpanCoder`, `Glacier.Vision 2.0`, `Glacier.Scrape 2.0`, `Glacier.Desktop 2.0`, `Glacier.Remote` | `Photino.Blazor`, `Avalonia 11`, or retained `D3D12`/`Vulkan` swapchain binaries |
-| **Distributed GPU Fleet** | `Glacier.Serve`, `Glacier.Cluster`, `Glacier.Data 2.0` (`FsdpShardGroup`), `Glacier.Inference`, `Glacier.Strix` | Coordinator + Worker nodes over binary `System.IO.Pipelines` framing |
+| **Distributed GPU Fleet** | `Glacier.Serve`, `Glacier.Cluster`, `Glacier.Data 2.0` (`FsdpShardGroup`), `Glacier.Inference`, `Glacier.Engine` | Coordinator + Worker nodes over binary `System.IO.Pipelines` framing |
 
 ---
 

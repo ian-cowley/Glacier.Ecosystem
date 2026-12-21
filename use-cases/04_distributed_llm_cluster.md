@@ -2,7 +2,7 @@
 
 ![Distributed Consumer-GPU LLM Cluster](assets/uc04_llm_cluster.jpg)
 
-**Packages:** [`Glacier.Gpu`](https://github.com/ian-cowley/Glacier.Gpu) (`2.0.0`), [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference), [`Glacier.Cluster`](https://github.com/ian-cowley/Glacier.Cluster), [`Glacier.Tensor`](https://github.com/ian-cowley/Glacier.Tensor) (`2.0.0`), [`Glacier.Data`](https://github.com/ian-cowley/Glacier.Data) (`2.0.0`), [`Glacier.Quant`](https://github.com/ian-cowley/Glacier.Quant), [`Glacier.Tune`](https://github.com/ian-cowley/Glacier.Tune), [`Glacier.Strix`](https://github.com/ian-cowley/Glacier.Strix), [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio)
+**Packages:** [`Glacier.Gpu`](https://github.com/ian-cowley/Glacier.Gpu) (`2.0.0`), [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference), [`Glacier.Cluster`](https://github.com/ian-cowley/Glacier.Cluster), [`Glacier.Tensor`](https://github.com/ian-cowley/Glacier.Tensor) (`2.0.0`), [`Glacier.Data`](https://github.com/ian-cowley/Glacier.Data) (`2.0.0`), [`Glacier.Quant`](https://github.com/ian-cowley/Glacier.Quant), [`Glacier.Tune`](https://github.com/ian-cowley/Glacier.Tune), [`Glacier.Engine`](https://github.com/ian-cowley/Glacier.Engine), [`Glacier.Studio`](https://github.com/ian-cowley/Glacier.Studio)
 
 ## Problem Solved
 
@@ -42,6 +42,6 @@ flowchart LR
 - **Quantized Wire Transport:** Shrinks inter-node hidden-state frames (`FP32` to `INT8`/`FP8`, `5,124 B` per token at Dim `5120`) with SIMD quantization kernels.
 - **Speculative Pipeline Overlap:** Stage 0 drafts token $N+1$ concurrently while Stage 1 evaluates the LM head on token $N$.
 - **Distributed Training, FlashAttention & LoRA (`Glacier.Tensor 2.0.0` / `Data 2.0.0` / `Tune`):** Train with `FlashAttentionKernels`, native `Half`/`BFloat16` GEMM, `CheckpointScope`, `FsdpShardGroup`/`ZeroShardedCoordinator`, and `DistributedCheckpointer`, or fine-tune frozen GGUF LoRA adapters in VRAM.
-- **Unified-Memory APU Support (`Glacier.Strix`):** Targets Zen 5 AVX-512 + Vulkan RADV on unified-memory Strix Point hardware.
+- **Unified-Memory APU Support (`Glacier.Engine`):** Targets Zen 5 AVX-512 + Vulkan RADV on unified-memory Strix Point hardware (formerly `Glacier.Strix`).
 
 See [Track 3: Zero-Alloc & GPU Systems](../training/track_03_zero_alloc_gpu.md) and [Lab 06](../training/labs/06_tensor_and_simd_gpu_lab.glnb).
