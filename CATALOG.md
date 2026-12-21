@@ -3,7 +3,7 @@
 Every active, non-archived public repository under [`github.com/ian-cowley`](https://github.com/ian-cowley) in the Glacier platform (**47 active public repositories**: 46 library and app repositories across six pillars plus this [`Glacier.Ecosystem`](https://github.com/ian-cowley/Glacier.Ecosystem) hub).
 
 > [!NOTE]
-> All repositories target **.NET 10** (`net10.0`) unless noted otherwise (`Glacier.Strix` targets bare-metal C++20 / Vulkan 1.4 on AMD Strix Point). Sixteen repositories across six pillars ship **`v2.0.0`** releases with `<EnableTrimAnalyzer>true</EnableTrimAnalyzer>`, `<EnableAotAnalyzer>true</EnableAotAnalyzer>` hardening, and dedicated `docs/tutorials/02_v2_deep_dive.md` guides.
+> All repositories target **.NET 10** (`net10.0`) unless noted otherwise (`Glacier.Engine`, formerly `Glacier.Strix`, targets bare-metal C++20 / Vulkan 1.4 on AMD Strix Point). Sixteen repositories across six pillars ship **`v2.0.0`** releases with `<EnableTrimAnalyzer>true</EnableTrimAnalyzer>`, `<EnableAotAnalyzer>true</EnableAotAnalyzer>` hardening, and dedicated `docs/tutorials/02_v2_deep_dive.md` guides.
 
 ---
 
@@ -52,7 +52,7 @@ Every active, non-archived public repository under [`github.com/ian-cowley`](htt
 | **[Glacier.Quant](https://github.com/ian-cowley/Glacier.Quant)** | `v1.x` | 2 | SIMD and GPU quantization (`Q4_K_M`, `Q8_0`, `FP8`, 1-bit), `AWQ`/`GPTQ`/`imatrix` calibration, and GGUF/Safetensors writers. |
 | **[Glacier.Tune](https://github.com/ian-cowley/Glacier.Tune)** | `v1.x` | 2 | Pure C# LoRA/QLoRA fine-tuning, Direct Preference Optimization (DPO), and GGUF adapter merging. |
 | **[Glacier.Cluster](https://github.com/ian-cowley/Glacier.Cluster)** | `v1.x` | 3 | Distributed DAG scheduler, zero-copy Arrow IPC shuffle bus, and Ring AllReduce collective runtime. |
-| **[Glacier.Strix](https://github.com/ian-cowley/Glacier.Strix)** | `v1.x` | 3 | Bare-metal C++20 + Vulkan 1.4 RADV + Zen 5 AVX-512 MoE engine tuned for AMD Strix Point APUs. |
+| **[Glacier.Engine](https://github.com/ian-cowley/Glacier.Engine)** | `v1.x` | 3 | Bare-metal C++20 + Vulkan 1.4 RADV + Zen 5 AVX-512 MoE engine tuned for AMD Strix Point APUs (formerly `Glacier.Strix`). |
 | **[Glacier.Inference](https://github.com/ian-cowley/Glacier.Inference)** | `v1.x` | 3 | Pure C# LLM and MoE inference runtime with GGUF mmap, speculative decoding, and PagedAttention. |
 
 ---
