@@ -1,8 +1,10 @@
-# Apple Silicon M6 Benchmarks
+# Apple Silicon M6 Benchmarks (Pass-3 Final)
 
-Measured on `2026-12-21T19:24:21.5888940Z` against synced source trees for the 21 Apple Silicon M6 ported repositories (20 benchmarked backend repositories plus `Glacier.Compute`). All **81 / 81** benchmarks completed with `0` warnings, `0` errors, and `0` N/A entries.
+Measured on `2026-12-22T06:58:42.3155870Z` (`81 / 81` `M6Bench` suite) and `2026-12-22T06:54:15.9877100Z` (cross-machine fleet parity suite) across the Apple Silicon M6 ported repositories (`20` benchmarked backend repositories plus `Glacier.Polaris` and `Glacier.Compute`). All **81 / 81** benchmarks completed in `Release` mode with `0` warnings, `0` errors, and `0` `N/A` fallbacks.
 
-See [CATALOG.md](CATALOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md) for tier placement and the multi-vendor GPU design.
+See [CATALOG.md](CATALOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md) for tier placement and multi-vendor GPU architecture.
+
+![Apple Silicon M6 Pass-3 Roofline Speedups](assets/m6-pass3-speedups.svg)
 
 ---
 
@@ -16,137 +18,171 @@ See [CATALOG.md](CATALOG.md) and [ARCHITECTURE.md](ARCHITECTURE.md) for tier pla
 | **Unified Memory** | `32 GiB` physical (`24.96 GiB` `recommendedMaxWorkingSetSize`, `hasUnifiedMemory=True`) |
 | **OS / Kernel** | `macOS 27.3.0` (Build `26C62`, Darwin `27.3.0 (RELEASE_ARM64_T8152)`) |
 | **Runtime / Arch** | `.NET 10.0.16` (`Arm64`, SDKs `10.0.405` / `11.0.101`, page size `16384` B, cache line `128` B) |
-| **ARM64 Intrinsics** | `AdvSimd=True`, `AdvSimd.Arm64=True`, `Aes.Arm64=True`, `Sha256.Arm64=True`, `Dp.Arm64=True` |
+| **ARM64 Intrinsics** | `AdvSimd=True`, `AdvSimd.Arm64=True`, `Aes.Arm64=True` (+ `PMULL`), `Sha256.Arm64=True`, `Dp.Arm64=True` |
+
+---
+
+## Cross-Machine Fleet Leaderboard (One Line Per Machine)
+
+All values below come from physical `Release` executions across the 5-machine hardware fleet (`19.3–19.7 GiB` free UMA headroom on M6). Lower is better for latency (`ms`); higher is better for throughput (`GB/s`, `GFLOPS`, `TFLOPS`, `M/s`).
+
+| Machine | GPU Backend | GPU GEMM `1024³` FP32 | CPU GEMM `1024³` | AES-256-GCM 1 MB (Enc / Dec) | Sum 10M `Int64` | Filter 10M `Int64` | KMeans Fit (`50k×10`) | KMeans Predict | KDE (`100k×200`) |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Apple M6** *(12C ARM64, 32 GiB UMA, macOS 27.3)* | Metal 4 (`Apple11`) | `2.61 TFLOPS` (`0.822 ms`) | `566.1 GFLOPS` (`3.79 ms`) | **`7.84 / 5.88 GB/s`** | **`0.530 ms`** | **`1.18 ms`** | **`5.24 ms`** | **`383.4 M/s`** (`0.130 ms`) | `1.40 ms` |
+| **Host Laptop** *(HX 370 12C/24T, 32 GB, Win11)* | RTX 4060 (CUDA / D3D12) + 890M | **`7.69 TFLOPS`** CUDA (`0.279 ms`) | **`621.5 GFLOPS`** (`3.46 ms`) | `6.73 / 5.51 GB/s` | `1.19 ms` | `2.02 ms` | `8.87 ms` | `109.9 M/s` (`0.46 ms`) | `1.45 ms` |
+| **EVO-X1 Fedora** *(HX 370 12C/24T, 48 GB, Linux)* | Radeon 890M (HIP / RADV) | `1.18 TFLOPS` HIP (`1.819 ms`)* | `492.2 GFLOPS` (`4.36 ms`) | `6.49 / 5.57 GB/s` | `1.22 ms` | `1.84 ms` | `13.61 ms` | `82.0 M/s` (`0.61 ms`) | **`1.29 ms`** |
+| **Beast** *(R5 5500 6C/12T, 64 GB DDR4, Win11)* | RTX 3060 12 GB (D3D12) | `3.56 TFLOPS` D3D12 (`0.603 ms`) | `231.7 GFLOPS` (`9.27 ms`) | `3.15 / 3.34 GB/s` | `1.89 ms` | `3.50 ms` | `7.83 ms` | `94.2 M/s` (`0.53 ms`) | `3.53 ms` |
+| **MinisForum64** *(6900HX 8C/16T, 64 GB DDR5, Win11)* | Radeon 680M (D3D12) | `1.20 TFLOPS` D3D12 (`1.785 ms`) | `283.4 GFLOPS` (`7.58 ms`) | `3.71 / 3.99 GB/s` | `1.64 ms` | `2.74 ms` | `6.57 ms` | `126.0 M/s` (`0.40 ms`) | `2.39 ms` |
+
+*\*EVO-X1 Radeon 890M HIP figure is from `Glacier.Tensor` on `gfx1150` (`1,180.7 GFLOPS`); on Windows 11 D3D12, the same Radeon 890M silicon reaches `1.59 TFLOPS` at `1024³`.*
+
+Apple M6 leads the 5-machine fleet in **5 of 8 columns**: 1 MB AES-256-GCM (`7.84 / 5.88 GB/s`, rising to **`17.5 / 6.5 GB/s`** across 4 P-cores on `16 MiB`), 10M-row `Int64` Sum (`0.530 ms`, min `0.494 ms`), 10M-row `Int64` Filter (`1.18 ms`, min `1.07 ms`, **`1.56x`** faster than #2), `KMeans.Fit` (`5.24 ms`), and `KMeans.Predict` (`383.4 M/s`, peak `410.8 M/s`, **`3.04x`** faster than #2).
+
+---
+
+## End-to-End Local LLM Inference (`Qwen2MetalModel` Batched Metal 4 vs RTX 4060 CUDA)
+
+Measured on `Glacier-Grandmaster-4B-Q4_K_M.gguf` (`Qwen3-4B-Instruct-2507`, `qwen3` architecture, `36` layers, `Q4_K` blocks + tied `Q6_K` `token_embd`/LM head, `2.37 GB`) using a standard C# `LruCache<TKey, TValue>` developer prompt (`67` prompt tokens, `128` generated tokens, `--ctx 4096 --temp 0 -n 128`, FP16 KV cache):
+
+| Platform & Engine | Cold / Warm Load | First Token (`TTFT`) | Prompt `tok/s` | Typing Speed (`tok/s`) | 128-Tok Time to Complete | Sustained Memory Bandwidth & Parity |
+| :--- | :---: | ---: | ---: | ---: | ---: | :--- |
+| **Apple M6 Mac Mini — Metal 4 GPU** *(`Apple11`, 12 GPU cores, Zero-Copy UMA)* | `700 / 264 ms` | **`237.3 ms`** | **`282.37 tok/s`** | **`45.56 tok/s`** | **`3.05 s`** | **`107.7 GB/s`** (`80.5%` of `133.8 GB/s` M6 UMA roofline); **`36.5x`** faster TTFT, **`10.2x`** faster decode, **`12.3x`** faster completion vs M6 CPU |
+| **Apple M6 Mac Mini — ARM64 CPU NEON** *(12 threads, `--engine cpu`)* | `48 / 47 ms` | `8,663.7 ms` | `7.73 tok/s` | `4.46 tok/s` | `37.37 s` | **100% character-for-character greedy token parity** across all `128` tokens vs M6 Metal 4 |
+| **Win11 Host Laptop — RTX 4060 Laptop GPU** *(8 GB GDDR6, CUDA SASS)* | `2,778 / 940 ms` | **`56.0 ms`** | **`1,196.56 tok/s`** | **`85.93 tok/s`** | **`1.55 s`** | **`203.1 GB/s`** (`79.3%` of `256 GB/s` GDDR6 peak) |
+
+Encoding all ~325 transformer dispatches plus device `argmax_f32` into a single `MTLCommandBuffer` (`MetalContext.BeginBatch` / `EndBatchAndWait`) reduced 200-dispatch round-trip overhead **`8.0x`** (`26.64 ms` -> **`3.34 ms`**, `133.2` -> **`16.7 us/dispatch`**), lifting `Qwen2MetalModel` to `80.5%` of Apple M6's measured UMA bandwidth ceiling.
 
 ---
 
 ## Methodology
 
-A single temporary Release console harness (`M6Bench.csproj`, `<Optimize>true</Optimize>`, `0` warnings) ran under a serialized host lock (`/tmp/glacier_m6_test.lock`), `DOTNET_GCHeapHardLimit=0x200000000`, and `-m:4`. No repository source was modified for benchmarking.
+Release console harnesses (`M6Bench.csproj` and `M6FleetBench.csproj`, `<Optimize>true</Optimize>`, `0` warnings) ran under a serialized host lock (`/tmp/glacier_m6_test.lock`), `DOTNET_GCHeapHardLimit=0x180000000` (`6 GiB` managed heap cap), and `-m:4`.
 
-Each case ran warmup iterations followed by timed steady-state iterations using `Stopwatch` wall-clock time, reporting **median**, **mean**, and **p95** latency. Resident Metal 4 benchmarks allocate `MTLResourceStorageModeShared` UMA buffers outside the timed loop so measurements cover kernel dispatch, execution, and `Synchronize()`. Span-based wrappers (`Glacier.Game` span variants, `Glacier.Tensor` host-tensor calls, `Glacier.Plot`, and `Glacier.Codec` batch hashing) include staging overhead in the timed path, noted in the table. Internal kernels in `Glacier.Onnx` (`MetalKernelExecutor`) and `Glacier.ML` (`MetalMlBackend`) were bound via `Delegate.CreateDelegate` and reflection inside the temporary harness.
+Each case ran warmup iterations followed by timed steady-state iterations using `Stopwatch` wall-clock time, recording **median**, **mean**, and **p95** latency plus **vs Base** speedup relative to the initial `2026-12-21` M6 port baseline. Resident Metal 4 benchmarks allocate `MTLResourceStorageModeShared` UMA buffers outside the timed loop so measurements capture Objective-C dispatch, GPU execution, and synchronization. Span-based wrappers (`Glacier.Game` span variants, `Glacier.Plot`, and `Glacier.Codec` batch hashing) include host-to-UMA staging in the timed path.
 
 ---
 
-## 1. Metal 4 GPU Backends (12 Repositories)
+## 1. Metal 4 GPU Backends (12 Repositories, 45 Benchmarks)
 
-| Repo | Version | Benchmark | Shape | Warmup/Iters | Median (ms) | Mean (ms) | p95 (ms) | Primary | Secondary | Notes |
-| :--- | :---: | :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | :--- |
-| `Glacier.Gpu` | `2.1.0` | `dispatch_latency_vector_add` | `N=4096, 500 dispatches` | 1/5 | 45.3095 | 44.8197 | 46.3112 | **90.62 us/dispatch** | — | Back-to-back commit+wait round-trip |
-| `Glacier.Gpu` | `2.1.0` | `vector_add_fp32_uma` | `64 MiB/vec (192 MiB total)` | 5/30 | 1.5747 | 1.6186 | 1.7972 | **127.85 GB/s** | — | Zero-copy `MTLStorageModeShared` |
-| `Glacier.Tensor` | `2.1.0` | `gemm_fp32` | `1024x1024x1024` | 5/30 | 1.9726 | 1.9690 | 2.0434 | **1,088.7 GFLOPS** | 1.089 TFLOPS | `GpuAccelerator.AcceleratedMatMul` (Metal) |
-| `Glacier.Tensor` | `2.1.0` | `gemm_fp16` | `2048x2048x2048` | 5/25 | 8.7508 | 8.7144 | 8.8826 | **1.963 TFLOPS** | 1,963.2 GFLOPS | `GpuAccelerator.AcceleratedMatMul<Half>` (Metal) |
-| `Glacier.Tensor` | `2.1.0` | `flash_attention_f32` | `B=1,H=8,S=512,D=64` | 5/25 | 5.5295 | 5.5902 | 5.7956 | **97.09 GFLOPS** | 5.529 ms | Non-causal `FlashAttentionKernels.Forward` (Metal) |
-| `Glacier.Inference` | `1.16.0` | `matvec_fp16` | `4096x4096` | 5/40 | 0.4023 | 0.4074 | 0.4398 | **83.49 GB/s** | 402.30 us | Warm UMA resident |
-| `Glacier.Inference` | `1.16.0` | `matvec_q8_0` | `4096x4096` | 5/40 | 0.3061 | 0.3159 | 0.3520 | **58.33 GB/s** | 306.15 us | Warm UMA resident (34B/32-elem block) |
-| `Glacier.Inference` | `1.16.0` | `matvec_q4_k` | `4096x4096` | 5/40 | 0.2412 | 0.2418 | 0.2651 | **39.26 GB/s** | 241.20 us | Warm UMA resident (144B/256-elem superblock) |
-| `Glacier.Inference` | `1.16.0` | `gemm_f16_simdgroup_f32` | `512x512x512` | 5/40 | 0.2509 | 0.2543 | 0.3022 | **1.070 TFLOPS** | 250.90 us | Warm UMA resident |
-| `Glacier.Inference` | `1.16.0` | `rmsnorm_f32` | `16x4096` | 5/50 | 0.1166 | 0.1294 | 0.2160 | **4.637 GB/s** | 116.60 us | Warm UMA resident |
-| `Glacier.Inference` | `1.16.0` | `gqa_decode_attention_f32` | `H_q=32,H_kv=8,D=128,seq=512` | 5/40 | 0.8945 | 0.9102 | 1.0155 | **4.725 GB/s** | 894.55 us | Warm UMA resident |
-| `Glacier.Vector` | `2.1.0` | `dot_scan_fp32_public` | `N=32768,D=128` | 5/30 | 0.2276 | 0.3202 | 0.5773 | **143.97 M vec/s** | 73.71 GB/s | Cached UMA `ScanChunkGpu` (auto split-K) |
-| `Glacier.Vector` | `2.1.0` | `dot_scan_splitk_fp32` | `N=32768,D=128` | 5/30 | 0.2288 | 0.2268 | 0.2408 | **143.19 M vec/s** | 73.31 GB/s | Cached UMA split-K=true |
-| `Glacier.Vector` | `2.1.0` | `dot_scan_nosplitk_fp32` | `N=32768,D=128` | 5/30 | 0.2394 | 0.2376 | 0.2518 | **136.88 M vec/s** | 70.08 GB/s | Cached UMA split-K=false |
-| `Glacier.Vector` | `2.1.0` | `l2_scan_fp32` | `N=32768,D=128` | 5/30 | 0.2209 | 0.2193 | 0.2254 | **148.34 M vec/s** | 75.95 GB/s | Cached UMA L2 split-K=true |
-| `Glacier.Vector` | `2.1.0` | `int8_dot_scan` | `N=32768,D=128` | 5/30 | 0.1606 | 0.1572 | 0.1632 | **204.03 M vec/s** | 26.12 GB/s | Cached UMA INT8 |
-| `Glacier.Plot` | `2.1.0` | `minmax_decimate_fp32` | `1M pts -> 2000 px` | 5/30 | 0.2917 | 0.2981 | 0.3425 | **3,428.8 M pts/s** | 27.43 GB/s | — |
-| `Glacier.Plot` | `2.1.0` | `transform_coords_fp32` | `1M pts` | 5/30 | 0.4853 | 0.4864 | 0.4971 | **2,060.6 M pts/s** | 32.97 GB/s | — |
-| `Glacier.Plot` | `2.1.0` | `lttb_bucket_averages_fp32` | `1M pts -> 2000 buckets` | 5/30 | 0.2993 | 0.2992 | 0.3034 | **3,341.1 M pts/s** | 26.73 GB/s | — |
-| `Glacier.Plot` | `2.1.0` | `kde_evaluate_fp32` | `10K samples x 512 grid` | 5/30 | 0.6083 | 0.6404 | 0.6397 | **8,416.2 M evals/s** | 0.608 ms | — |
-| `Glacier.Onnx` | `2.1.0` | `onnx_gemm` | `512x512x512` | 5/30 | 0.4508 | 0.4530 | 0.4803 | **595.40 GFLOPS** | 0.451 ms | Warm `MetalKernelExecutor` |
-| `Glacier.Onnx` | `2.1.0` | `onnx_conv2d` | `N=1,C=64->64,56x56,3x3` | 5/30 | 1.1201 | 1.1336 | 1.1962 | **206.41 GFLOPS** | 1.120 ms | Warm `MetalKernelExecutor` |
-| `Glacier.Onnx` | `2.1.0` | `onnx_rmsnorm` | `16x4096` | 5/40 | 0.1224 | 0.1253 | 0.1439 | **4.419 GB/s** | 122.35 us | Warm `MetalKernelExecutor` |
-| `Glacier.Onnx` | `2.1.0` | `onnx_attention_sdpa` | `B=1,H=8,S=256,D=64 (causal)` | 5/30 | 0.5255 | 0.5440 | 0.5626 | **255.41 GFLOPS** | 0.525 ms | Warm `MetalKernelExecutor` |
-| `Glacier.Tune` | `1.10.0` | `gemm_f32_batch` | `B=8,K=1024,M=1024` | 5/30 | 0.1834 | 0.1820 | 0.1888 | **91.50 GFLOPS** | 183.35 us | — |
-| `Glacier.Tune` | `1.10.0` | `gemm_q4_k_bwd` | `B=8,K=1024,M=1024` | 5/30 | 0.3826 | 0.3863 | 0.4167 | **43.86 GFLOPS** | 382.55 us | — |
-| `Glacier.Tune` | `1.10.0` | `gemm_q8_0_bwd` | `B=8,K=1024,M=1024` | 5/30 | 0.2880 | 0.2909 | 0.3530 | **58.25 GFLOPS** | 288.00 us | — |
-| `Glacier.Tune` | `1.10.0` | `rmsnorm_bwd` | `B=8,D=2048` | 5/40 | 0.1253 | 0.1296 | 0.1442 | **1.634 GB/s** | 125.35 us | — |
-| `Glacier.Tune` | `1.10.0` | `lora_proj_lr` | `B=8,D=2048,R=16` | 5/40 | 0.1199 | 0.1246 | 0.1466 | **4.373 GFLOPS** | 119.90 us | — |
-| `Glacier.Tune` | `1.10.0` | `ce_tile_stats` | `B=8,V=2048` | 5/40 | 0.1113 | 0.1134 | 0.1287 | **0.589 GB/s** | 111.25 us | — |
-| `Glacier.Vision` | `2.1.0` | `vision_rgb24_to_gray8` | `1920x1080` | 5/30 | 0.1450 | 0.1463 | 0.1637 | **14,300.7 MP/s** | 0.145 ms | — |
-| `Glacier.Vision` | `2.1.0` | `vision_resize_bilinear_u8` | `1920x1080 -> 1920x1080` | 5/30 | 0.1577 | 0.1575 | 0.1705 | **13,149.0 MP/s** | 0.158 ms | — |
-| `Glacier.Vision` | `2.1.0` | `vision_gaussian_blur_u8` | `1920x1080 (r=2)` | 5/30 | 0.4716 | 0.4960 | 0.5836 | **4,396.9 MP/s** | 0.472 ms | — |
-| `Glacier.Vision` | `2.1.0` | `vision_sobel_u8` | `1920x1080` | 5/30 | 0.1549 | 0.1568 | 0.1713 | **13,386.7 MP/s** | 0.155 ms | — |
-| `Glacier.Vision` | `2.1.0` | `vision_fused_preprocess_nchw` | `1920x1080 -> NCHW float` | 5/30 | 0.3896 | 0.3943 | 0.4212 | **5,322.4 MP/s** | 0.390 ms | — |
-| `Glacier.Codec` | `1.8.0` | `blake3_batch_metal` | `262144 x 64B (16 MiB)` | 5/25 | 0.7528 | 0.8048 | 1.1246 | **348.23 MH/s** | 22.29 GB/s | — |
-| `Glacier.Codec` | `1.8.0` | `sha256_batch_metal` | `262144 x 64B (16 MiB)` | 5/25 | 1.0136 | 0.9975 | 1.0385 | **258.63 MH/s** | 16.55 GB/s | — |
-| `Glacier.ML` | `2.1.0` | `kmeans_assign_fp32` | `N=65536,K=32,D=64` | 5/25 | 0.5919 | 0.9235 | 1.7694 | **110.72 M pts/s** | 28.34 GB/s | — |
-| `Glacier.ML` | `2.1.0` | `kmeans_reduce_fp32` | `N=65536,K=32,D=64` | 5/25 | 1.0052 | 1.0413 | 1.0212 | **65.20 M pts/s** | 16.69 GB/s | — |
-| `Glacier.ML` | `2.1.0` | `gbdt_hist_fp32` | `N=65536,bins=256` | 5/30 | 0.1290 | 0.1299 | 0.1437 | **508.03 M rows/s** | 6.604 GB/s | — |
-| `Glacier.ML` | `2.1.0` | `knn_dist_sq_fp32` | `Nq=256,Nc=65536,D=64` | 3/20 | 11.1074 | 11.1315 | 11.5969 | **1,510.5 M pairs/s** | 193.34 GFLOPS | `Nq=256` to avoid 16 GiB full matrix |
-| `Glacier.Game` | `2.1.0` | `simulate_particles_2d_span` | `N=262144` | 5/30 | 0.4373 | 0.5114 | 0.7655 | **599.46 M particles/s** | 0.437 ms | Includes span copy into/out of UMA |
-| `Glacier.Game` | `2.1.0` | `simulate_particles_2d_resident` | `N=262144` | 5/30 | 0.1510 | 0.1462 | 0.1581 | **1,736.6 M particles/s** | 0.151 ms | Zero-copy resident `MTLBuffer` |
-| `Glacier.Game` | `2.1.0` | `simulate_particles_bounded_2d` | `N=262144` | 5/30 | 0.4309 | 0.4332 | 0.4477 | **608.29 M particles/s** | 0.431 ms | Includes span copy into/out of UMA |
-| `Glacier.Agent` | `1.12.0` | `sbpl_spawn_teardown` | `/usr/bin/true (10 runs)` | 1/10 | 13.4954 | 13.5490 | 14.1025 | **13.50 ms** | — | `macOS:seatbelt(fs,net)+setpgid+rlimit(core)` |
+| Repo | Version | Benchmark | Shape | Warmup/Iters | Median (ms) | Mean (ms) | p95 (ms) | Primary | Secondary | vs Base | Notes |
+| :--- | :---: | :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| `Glacier.Gpu` | `2.1.0` | `dispatch_latency_vector_add` | `N=4096, 500 dispatches` | 1/5 | 53.7793 | 55.5973 | 62.8211 | **107.56 us/dispatch** | — | 0.84x | Back-to-back commit+wait round-trip |
+| `Glacier.Gpu` | `2.1.0` | `vector_add_fp32_uma` | `64 MiB/vec (192 MiB total)` | 5/30 | 1.5052 | 1.5058 | 1.5555 | **133.75 GB/s** | — | 1.05x | Zero-copy `MTLStorageModeShared` |
+| `Glacier.Tensor` | `2.1.0` | `gemm_fp32` | `1024x1024x1024` | 5/30 | 0.8216 | 0.8201 | 0.8470 | **2,613.62 GFLOPS** | 2.614 TFLOPS | **2.40x** | `GpuAccelerator.AcceleratedMatMul` (`simdgroup_matrix` `32x32`) |
+| `Glacier.Tensor` | `2.1.0` | `gemm_fp16` | `2048x2048x2048` | 5/25 | 4.1478 | 4.1473 | 4.1609 | **4.142 TFLOPS** | 4,141.92 GFLOPS | **2.11x** | `GpuAccelerator.AcceleratedMatMul<Half>` (`64x64` tiled) |
+| `Glacier.Tensor` | `2.1.0` | `flash_attention_f32` | `B=1,H=8,S=512,D=64` | 5/25 | 0.9766 | 0.9991 | 1.1467 | **549.73 GFLOPS** | 0.98 ms | **5.66x** | Non-causal `FlashAttentionKernels.Forward` (Metal) |
+| `Glacier.Inference` | `1.16.0` | `matvec_fp16` | `4096x4096` | 5/40 | 0.3633 | 0.3659 | 0.3919 | **92.45 GB/s** | 363.30 us | **1.11x** | Warm UMA resident |
+| `Glacier.Inference` | `1.16.0` | `matvec_q8_0` | `4096x4096` | 5/40 | 0.2536 | 0.2551 | 0.2869 | **70.42 GB/s** | 253.60 us | **1.21x** | Warm UMA resident (34B/32-elem block) |
+| `Glacier.Inference` | `1.16.0` | `matvec_q4_k` | `4096x4096` | 5/40 | 0.1852 | 0.1910 | 0.1916 | **51.12 GB/s** | 185.25 us | **1.30x** | Warm UMA resident (packed 128B/simdgroup `uint` loads) |
+| `Glacier.Inference` | `1.16.0` | `gemm_f16_simdgroup_f32` | `512x512x512` | 5/40 | 0.1978 | 0.1964 | 0.2154 | **1.357 TFLOPS** | 197.75 us | **1.27x** | Warm UMA resident |
+| `Glacier.Inference` | `1.16.0` | `rmsnorm_f32` | `16x4096` | 5/50 | 0.1095 | 0.1125 | 0.1414 | **4.935 GB/s** | 109.55 us | 1.06x | Warm UMA resident |
+| `Glacier.Inference` | `1.16.0` | `gqa_decode_attention_f32` | `H_q=32,H_kv=8,D=128,seq=512` | 5/40 | 0.1417 | 0.1443 | 0.1693 | **29.82 GB/s** | 141.75 us | **6.31x** | Warm UMA resident (`simd_sum` Flash-Decoding) |
+| `Glacier.Vector` | `2.1.0` | `dot_scan_fp32_public` | `N=32768,D=128` | 5/30 | 0.1986 | 0.2018 | 0.2193 | **165.04 M vec/s** | 84.50 GB/s | **1.15x** | Cached UMA `ScanChunkGpu` (auto split-K) |
+| `Glacier.Vector` | `2.1.0` | `dot_scan_splitk_fp32` | `N=32768,D=128` | 5/30 | 0.2046 | 0.2030 | 0.2184 | **160.20 M vec/s** | 82.02 GB/s | **1.12x** | Cached UMA split-K=true |
+| `Glacier.Vector` | `2.1.0` | `dot_scan_nosplitk_fp32` | `N=32768,D=128` | 5/30 | 0.2362 | 0.2338 | 0.2626 | **138.70 M vec/s** | 71.01 GB/s | 1.01x | Cached UMA split-K=false |
+| `Glacier.Vector` | `2.1.0` | `l2_scan_fp32` | `N=32768,D=128` | 5/30 | 0.2162 | 0.2121 | 0.2238 | **151.53 M vec/s** | 77.58 GB/s | 1.02x | Cached UMA L2 split-K=true |
+| `Glacier.Vector` | `2.1.0` | `int8_dot_scan` | `N=32768,D=128` | 5/30 | 0.1593 | 0.1515 | 0.1670 | **205.76 M vec/s** | 26.34 GB/s | 1.01x | Cached UMA INT8 |
+| `Glacier.Plot` | `2.1.0` | `minmax_decimate_fp32` | `1M pts -> 2000 px` | 5/30 | 0.2923 | 0.2913 | 0.2957 | **3,421.14 M pts/s** | 27.37 GB/s | 1.00x | — |
+| `Glacier.Plot` | `2.1.0` | `transform_coords_fp32` | `1M pts` | 5/30 | 0.4725 | 0.4729 | 0.4808 | **2,116.40 M pts/s** | 33.86 GB/s | 1.03x | — |
+| `Glacier.Plot` | `2.1.0` | `lttb_bucket_averages_fp32` | `1M pts -> 2000 buckets` | 5/30 | 0.2992 | 0.2996 | 0.3062 | **3,342.80 M pts/s** | 26.74 GB/s | 1.00x | — |
+| `Glacier.Plot` | `2.1.0` | `kde_evaluate_fp32` | `10K samples x 512 grid` | 5/30 | 0.5992 | 0.5899 | 0.6198 | **8,544.73 M evals/s** | 0.60 ms | 1.02x | — |
+| `Glacier.Onnx` | `2.1.0` | `onnx_gemm` | `512x512x512` | 5/30 | 0.1979 | 0.1980 | 0.2031 | **1,356.42 GFLOPS** | 0.20 ms | **2.28x** | Warm `MetalKernelExecutor` (`simdgroup_matrix`) |
+| `Glacier.Onnx` | `2.1.0` | `onnx_conv2d` | `N=1,C=64->64,56x56,3x3` | 5/30 | 0.3331 | 0.3795 | 0.4754 | **694.12 GFLOPS** | 0.33 ms | **3.36x** | Warm `MetalKernelExecutor` (tiled Conv2D) |
+| `Glacier.Onnx` | `2.1.0` | `onnx_rmsnorm` | `16x4096` | 5/40 | 0.1300 | 0.1302 | 0.1355 | **4.157 GB/s** | 130.05 us | 0.94x | Warm `MetalKernelExecutor` |
+| `Glacier.Onnx` | `2.1.0` | `onnx_attention_sdpa` | `B=1,H=8,S=256,D=64 (causal)` | 5/30 | 0.2716 | 0.3170 | 0.4020 | **494.27 GFLOPS** | 0.27 ms | **1.94x** | Warm `MetalKernelExecutor` |
+| `Glacier.Tune` | `1.10.0` | `gemm_f32_batch` | `B=8,K=1024,M=1024` | 5/30 | 0.1391 | 0.1446 | 0.2314 | **120.66 GFLOPS** | 139.05 us | **1.32x** | — |
+| `Glacier.Tune` | `1.10.0` | `gemm_q4_k_bwd` | `B=8,K=1024,M=1024` | 5/30 | 0.2792 | 0.3024 | 0.4864 | **60.09 GFLOPS** | 279.20 us | **1.37x** | — |
+| `Glacier.Tune` | `1.10.0` | `gemm_q8_0_bwd` | `B=8,K=1024,M=1024` | 5/30 | 0.2838 | 0.2847 | 0.3228 | **59.13 GFLOPS** | 283.75 us | 1.01x | — |
+| `Glacier.Tune` | `1.10.0` | `rmsnorm_bwd` | `B=8,D=2048` | 5/40 | 0.1101 | 0.1222 | 0.1592 | **1.859 GB/s** | 110.15 us | **1.14x** | — |
+| `Glacier.Tune` | `1.10.0` | `lora_proj_lr` | `B=8,D=2048,R=16` | 5/40 | 0.1002 | 0.1053 | 0.1279 | **5.235 GFLOPS** | 100.15 us | **1.20x** | — |
+| `Glacier.Tune` | `1.10.0` | `ce_tile_stats` | `B=8,V=2048` | 5/40 | 0.1080 | 0.1144 | 0.1517 | **0.607 GB/s** | 107.95 us | 1.03x | — |
+| `Glacier.Vision` | `2.1.0` | `vision_rgb24_to_gray8` | `1920x1080` | 5/30 | 0.1384 | 0.1587 | 0.1670 | **14,988.1 MP/s** | 0.14 ms | 1.05x | — |
+| `Glacier.Vision` | `2.1.0` | `vision_resize_bilinear_u8` | `1920x1080 -> 1920x1080` | 5/30 | 0.1450 | 0.1495 | 0.1748 | **14,300.7 MP/s** | 0.14 ms | 1.09x | — |
+| `Glacier.Vision` | `2.1.0` | `vision_gaussian_blur_u8` | `1920x1080 (r=2)` | 5/30 | 0.4750 | 0.5002 | 0.5666 | **4,365.47 MP/s** | 0.47 ms | 0.99x | — |
+| `Glacier.Vision` | `2.1.0` | `vision_sobel_u8` | `1920x1080` | 5/30 | 0.1482 | 0.1554 | 0.2105 | **13,996.6 MP/s** | 0.15 ms | 1.05x | — |
+| `Glacier.Vision` | `2.1.0` | `vision_fused_preprocess_nchw` | `1920x1080 -> NCHW float` | 5/30 | 0.3735 | 0.4037 | 0.5421 | **5,552.55 MP/s** | 0.37 ms | 1.04x | — |
+| `Glacier.Codec` | `1.8.0` | `blake3_batch_metal` | `262144 x 64B (16 MiB)` | 5/25 | 0.7389 | 0.8162 | 1.0392 | **354.78 MH/s** | 22.71 GB/s | 1.02x | — |
+| `Glacier.Codec` | `1.8.0` | `sha256_batch_metal` | `262144 x 64B (16 MiB)` | 5/25 | 1.0172 | 1.0379 | 1.1636 | **257.71 MH/s** | 16.49 GB/s | 1.00x | — |
+| `Glacier.ML` | `2.1.0` | `kmeans_assign_fp32` | `N=65536,K=32,D=64` | 5/25 | 0.5147 | 0.7224 | 1.4584 | **127.33 M pts/s** | 32.60 GB/s | **1.15x** | — |
+| `Glacier.ML` | `2.1.0` | `kmeans_reduce_fp32` | `N=65536,K=32,D=64` | 5/25 | 0.5358 | 0.5444 | 0.6100 | **122.31 M pts/s** | 31.31 GB/s | **1.88x** | — |
+| `Glacier.ML` | `2.1.0` | `gbdt_hist_fp32` | `N=65536,bins=256` | 5/30 | 0.1299 | 0.1302 | 0.1506 | **504.51 M rows/s** | 6.559 GB/s | 0.99x | — |
+| `Glacier.ML` | `2.1.0` | `knn_dist_sq_fp32` | `Nq=256,Nc=65536,D=64` | 3/20 | 8.0188 | 8.1192 | 8.8539 | **2,092.24 M pairs/s** | 267.81 GFLOPS | **1.39x** | `Nq=256` to avoid 16 GiB full matrix |
+| `Glacier.Game` | `2.1.0` | `simulate_particles_2d_span` | `N=262144` | 5/30 | 0.5896 | 0.5973 | 0.6709 | **444.61 M particles/s** | 0.59 ms | 0.74x | Includes span copy into/out of UMA |
+| `Glacier.Game` | `2.1.0` | `simulate_particles_2d_resident` | `N=262144` | 5/30 | 0.1583 | 0.1591 | 0.1870 | **1,655.47 M particles/s** | 0.16 ms | 0.95x | Zero-copy resident `MTLBuffer` |
+| `Glacier.Game` | `2.1.0` | `simulate_particles_bounded_2d` | `N=262144` | 5/30 | 0.5725 | 0.5930 | 0.6282 | **457.89 M particles/s** | 0.57 ms | 0.75x | Includes span copy into/out of UMA |
+| `Glacier.Agent` | `1.12.0` | `sbpl_spawn_teardown` | `/usr/bin/true (10 runs)` | 1/10 | 14.8819 | 14.9443 | 16.4136 | **14.88 ms** | — | 0.91x | `macOS:seatbelt(fs,net)+setpgid+rlimit(core)` |
 
 ---
 
 ## 2. ARM64 Hardware Crypto (`Glacier.Codec`)
 
-| Repo | Version | Benchmark | Shape | Warmup/Iters | Median (ms) | Mean (ms) | p95 (ms) | Primary | Secondary | Notes |
-| :--- | :---: | :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | :--- |
-| `Glacier.Codec` | `1.8.0` | `aes_256_gcm_encrypt` | `16 MiB` | 5/25 | 105.2120 | 105.2132 | 105.3804 | **152.07 MB/s** | 0.160 GB/s | `Aes.Arm64=True`; GHASH is scalar on ARM64 |
-| `Glacier.Codec` | `1.8.0` | `aes_256_gcm_decrypt` | `16 MiB` | 5/25 | 105.1347 | 105.6309 | 105.7274 | **152.19 MB/s** | 0.160 GB/s | `Aes.Arm64=True`; GHASH is scalar on ARM64 |
-
----
-
-## 3. ARM64 NEON CPU (`AdvSimd.Arm64`) Backends (8 Repositories)
-
-| Repo | Version | Benchmark | Shape | Warmup/Iters | Median (ms) | Mean (ms) | p95 (ms) | Primary | Secondary | vs Scalar | Notes |
+| Repo | Version | Benchmark | Shape | Warmup/Iters | Median (ms) | Mean (ms) | p95 (ms) | Primary | Secondary | vs Base | Notes |
 | :--- | :---: | :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
-| `Glacier.Quant` | `1.7.0` | `hadamard_sylvester_256` | `65536 floats (256x256)` | 5/40 | 0.0122 | 0.0122 | 0.0122 | **21.49 GB/s** | 0.092 scalar ms | 7.57x | — |
-| `Glacier.Quant` | `1.7.0` | `htq2_gemv_soa` | `1024x1024 (1T)` | 5/40 | 0.0667 | 0.0671 | 0.0694 | **31.44 GFLOPS** | 4.421 GB/s | 3.23x | `GemvHtq2SoaAvx2` dispatches to `AdvSimd` on ARM64 |
-| `Glacier.Quant` | `1.7.0` | `htq3_gemv_soa` | `1024x1024 (1T)` | 5/40 | 0.0934 | 0.0942 | 0.0970 | **22.45 GFLOPS** | 4.561 GB/s | 3.76x | `GemvHtq3SoaAvx2` dispatches to `AdvSimd` on ARM64 |
-| `Glacier.Quant` | `1.7.0` | `q8_0_quantize` | `N=65536` | 5/40 | 0.0167 | 0.0167 | 0.0169 | **15.70 GB/s** | — | 5.42x | — |
-| `Glacier.Quant` | `1.7.0` | `q8_0_dequantize` | `N=65536` | 5/40 | 0.0047 | 0.0047 | 0.0048 | **55.78 GB/s** | — | 4.80x | — |
-| `Glacier.Quant` | `1.7.0` | `q4_k_quantize` | `N=65536` | 5/40 | 0.0281 | 0.0281 | 0.0283 | **9.329 GB/s** | — | 3.83x | — |
-| `Glacier.Quant` | `1.7.0` | `q4_k_dequantize` | `N=65536` | 5/40 | 0.0046 | 0.0046 | 0.0046 | **56.99 GB/s** | — | 4.70x | — |
-| `Glacier.Quant` | `1.7.0` | `fp8_e4m3_quantize` | `N=65536` | 5/40 | 0.0396 | 0.0399 | 0.0424 | **6.620 GB/s** | — | 4.57x | — |
-| `Glacier.Quant` | `1.7.0` | `fp8_e4m3_dequantize` | `N=65536` | 5/40 | 0.0179 | 0.0179 | 0.0180 | **14.64 GB/s** | — | 1.35x | — |
-| `Glacier.Quant` | `1.7.0` | `nariq_dot_tile_row` | `4096 x 16` | 5/40 | 0.0129 | 0.0128 | 0.0148 | **318.75 M rows/s** | 10.20 GFLOPS | 3.02x | — |
-| `Glacier.Formats` | `2.1.0` | `parquet_bloom_filter_check` | `100K lookups` | 5/40 | 0.1031 | 0.1025 | 0.1056 | **969.93 M checks/s** | 0.103 ms | — | — |
-| `Glacier.Formats` | `2.1.0` | `bit_unpack_4bit` | `N=1048576` | 5/40 | 0.1491 | 0.1504 | 0.1560 | **28.13 GB/s (out)** | 3.516 GB/s (in) | — | — |
-| `Glacier.Formats` | `2.1.0` | `bit_unpack_8bit` | `N=1048576` | 5/40 | 0.0510 | 0.0515 | 0.0536 | **82.32 GB/s (out)** | 20.58 GB/s (in) | — | — |
-| `Glacier.Formats` | `2.1.0` | `bit_unpack_16bit` | `N=1048576` | 5/40 | 0.0512 | 0.0521 | 0.0542 | **81.84 GB/s (out)** | 40.92 GB/s (in) | — | — |
-| `Glacier.Formats` | `2.1.0` | `byte_stream_split_encode_f32` | `4 MiB` | 5/40 | 0.1031 | 0.1034 | 0.1057 | **40.68 GB/s** | — | — | — |
-| `Glacier.Formats` | `2.1.0` | `byte_stream_split_decode_f32` | `4 MiB` | 5/40 | 0.0677 | 0.0683 | 0.0700 | **61.95 GB/s** | — | — | — |
-| `Glacier.Storage` | `1.3.0` | `fastlanes_unpack16_u32` | `1M elems (8-bit)` | 5/40 | 0.0151 | 0.0234 | 0.0173 | **277.77 GB/s (out)** | — | 3.10x | L1-hot single 1 KiB tile reused 1024x |
-| `Glacier.Storage` | `1.3.0` | `fastlanes_unpack8_u64` | `1M elems (12-bit)` | 5/40 | 0.0134 | 0.0206 | 0.0153 | **628.36 GB/s (out)** | — | 1.98x | L1-hot single 1 KiB tile reused 1024x |
-| `Glacier.Graphics` | `2.1.0` | `jpeg_aan_fdct_8x8` | `16384 blocks` | 5/40 | 0.2253 | 0.2253 | 0.2282 | **72.72 M blocks/s** | 0.225 ms | — | — |
-| `Glacier.Graphics` | `2.1.0` | `jpeg_aan_idct_8x8` | `16384 blocks` | 5/40 | 0.2401 | 0.2416 | 0.2495 | **68.24 M blocks/s** | 0.240 ms | — | — |
-| `Glacier.Graphics` | `2.1.0` | `png_apply_paeth` | `1920x1080 RGBA` | 5/30 | 1.0406 | 1.0468 | 1.0592 | **7.971 GB/s** | — | — | — |
-| `Glacier.Graphics` | `2.1.0` | `png_reconstruct_up` | `1920x1080 RGBA` | 5/30 | 0.2335 | 0.2378 | 0.2522 | **35.52 GB/s** | — | — | — |
-| `Glacier.Graphics` | `2.1.0` | `subgroup_exclusive_add_32` | `4 MiB uint32` | 5/40 | 0.1053 | 0.1061 | 0.1106 | **39.83 GB/s** | — | 3.56x | — |
-| `Glacier.Media` | `1.3.0` | `convert_rgb_to_bgr_row` | `1920x1080` | 5/40 | 0.0759 | 0.0840 | 0.0789 | **27,320.2 MP/s** | 81.96 GB/s | — | — |
-| `Glacier.Media` | `1.3.0` | `rgb_to_yuv420p` | `1920x1080` | 5/30 | 2.3794 | 2.3827 | 2.3992 | **871.48 MP/s** | 2.614 GB/s | — | — |
-| `Glacier.Media` | `1.3.0` | `png_select_apply_best_filter` | `1920x1080 RGBA` | 5/25 | 17.9958 | 17.9960 | 18.2227 | **0.461 GB/s** | — | — | Sequential byte dependency in Paeth predictor |
-| `Glacier.Media` | `1.3.0` | `png_unfilter_paeth` | `1920x1080 RGBA` | 5/30 | 16.5744 | 16.6508 | 16.9462 | **0.500 GB/s** | — | — | Sequential byte dependency in Paeth predictor |
-| `Glacier.Cluster` | `1.5.0` | `int8_quantize` | `1M floats (4 MiB FP32)` | 5/40 | 0.1237 | 0.1241 | 0.1279 | **33.89 GB/s (FP32)** | — | — | — |
-| `Glacier.Cluster` | `1.5.0` | `int8_dequantize` | `1M floats (4 MiB FP32)` | 5/40 | 0.0557 | 0.0561 | 0.0574 | **75.30 GB/s (FP32)** | — | — | — |
-| `Glacier.Cluster` | `1.5.0` | `fp8_quantize` | `1M floats (4 MiB FP32)` | 5/40 | 4.1017 | 4.1091 | 4.1771 | **1.023 GB/s (FP32)** | — | — | Scalar FP8 E4M3 quantization path |
-| `Glacier.Cluster` | `1.5.0` | `fp8_dequantize` | `1M floats (4 MiB FP32)` | 5/40 | 0.1781 | 0.1776 | 0.1852 | **23.55 GB/s (FP32)** | — | — | — |
-| `Glacier.Clavier` | `1.3.0` | `simd_dot_4096` | `dim=4096 x 1024` | 5/40 | 0.8831 | 0.8800 | 0.9023 | **9.499 GFLOPS** | 38.00 GB/s | — | — |
-| `Glacier.Clavier` | `1.3.0` | `simd_sum_of_squares_4096` | `dim=4096 x 1024` | 5/40 | 0.8692 | 0.8843 | 0.9366 | **9.650 GFLOPS** | 19.30 GB/s | — | — |
-| `Glacier.Sci` | `1.1.0` | `csr_matrix_multiply` | `4096x4096 (nnz=167936, 1.00%)` | 5/40 | 0.0864 | 0.0870 | 0.0909 | **3.887 GFLOPS** | 24.27 GB/s | — | — |
+| `Glacier.Codec` | `1.8.0` | `aes_256_gcm_encrypt` | `16 MiB` | 5/25 | 0.9162 | 1.3216 | 2.3655 | **17,463.4 MB/s** | 18.31 GB/s | **114.84x** | `Aes.Arm64` + 8-way `PMULL` GHASH (4 P-cores, 4 MiB chunks) |
+| `Glacier.Codec` | `1.8.0` | `aes_256_gcm_decrypt` | `16 MiB` | 5/25 | 2.4439 | 2.1143 | 3.9201 | **6,546.91 MB/s** | 6.865 GB/s | **43.02x** | `Aes.Arm64` + 8-way `PMULL` GHASH (Dekker spin-then-sleep) |
 
 ---
 
-## Measured Trade-Offs and Open Bottlenecks
+## 3. ARM64 NEON CPU (`AdvSimd.Arm64`) Backends (8 Repositories, 34 Benchmarks)
 
-- **Dispatch vs memory bandwidth:** Back-to-back `Glacier.Gpu` `vector_add` round-trips hit **90.62 us/dispatch** (commit + wait), while large 64 MiB/vector UMA buffers sustain **127.85 GB/s**. In `Glacier.Game`, skipping span-to-UMA copies lifts 262,144-particle simulation from **599.46 M particles/s** (span copy) to **1,736.6 M particles/s** (resident `MTLBuffer`).
-- **Warm LLM and tensor kernels:** `Glacier.Inference` sustained **83.49 GB/s** (`matvec_fp16`), **58.33 GB/s** (`matvec_q8_0`), **39.26 GB/s** (`matvec_q4_k`), and **1.070 TFLOPS** (`gemm_f16_simdgroup_f32` at `512x512x512`). `Glacier.Tensor` hit **1.089 TFLOPS** FP32 (`1024x1024x1024`) and **1.963 TFLOPS** FP16 (`2048x2048x2048`) through `GpuAccelerator.AcceleratedMatMul`.
-- **Scalar gaps still present on ARM64:**
-  1. `Glacier.Codec` `Aes256Gcm` runs AES block operations via `Aes.Arm64` (**152.07 MB/s** encrypt, **152.19 MB/s** decrypt), but GHASH still falls back to scalar outside x86-64 `PCLMULQDQ` until ARM64 `PMULL` GHASH lands.
-  2. `Glacier.Cluster` `fp8_quantize` (**1.023 GB/s**) runs a scalar loop, lagging `int8_quantize` (**33.89 GB/s**) and `fp8_dequantize` (**23.55 GB/s**).
-- **Benchmark scope caveats:**
-  1. `Glacier.Storage` `FastLanesBitUnpacker` numbers (**277.77 GB/s** u32, **628.36 GB/s** u64) measure an L1-hot single 1 KiB tile repeated 1,024 times, not streaming DRAM bandwidth.
-  2. `Glacier.Media` `png_select_apply_best_filter` (**0.461 GB/s**) and `png_unfilter_paeth` (**0.500 GB/s**) are constrained by the sequential byte dependency in the Paeth predictor.
-  3. Headless compute runs did not exercise GUI swapchains (`MetalSwapchain`, `MetalMobileSwapchain`).
+| Repo | Version | Benchmark | Shape | Warmup/Iters | Median (ms) | Mean (ms) | p95 (ms) | Primary | Secondary | vs Scalar | vs Base | Notes |
+| :--- | :---: | :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| `Glacier.Quant` | `1.7.0` | `hadamard_sylvester_256` | `65536 floats (256x256)` | 5/40 | 0.0122 | 0.0120 | 0.0122 | **21.49 GB/s** | 0.09 scalar ms | 7.75x | 1.00x | — |
+| `Glacier.Quant` | `1.7.0` | `htq2_gemv_soa` | `1024x1024 (1T)` | 5/40 | 0.0668 | 0.0674 | 0.0717 | **31.39 GFLOPS** | 4.415 GB/s | 3.22x | 1.00x | `GemvHtq2SoaAvx2` dispatches to `AdvSimd` on ARM64 |
+| `Glacier.Quant` | `1.7.0` | `htq3_gemv_soa` | `1024x1024 (1T)` | 5/40 | 0.0974 | 0.0969 | 0.1010 | **21.52 GFLOPS** | 4.371 GB/s | 3.62x | 0.96x | `GemvHtq3SoaAvx2` dispatches to `AdvSimd` on ARM64 |
+| `Glacier.Quant` | `1.7.0` | `q8_0_quantize` | `N=65536` | 5/40 | 0.0172 | 0.0172 | 0.0173 | **15.24 GB/s** | — | 5.24x | 0.97x | — |
+| `Glacier.Quant` | `1.7.0` | `q8_0_dequantize` | `N=65536` | 5/40 | 0.0042 | 0.0042 | 0.0042 | **62.42 GB/s** | — | 5.59x | **1.12x** | — |
+| `Glacier.Quant` | `1.7.0` | `q4_k_quantize` | `N=65536` | 5/40 | 0.0293 | 0.0297 | 0.0302 | **8.947 GB/s** | — | 3.85x | 0.96x | — |
+| `Glacier.Quant` | `1.7.0` | `q4_k_dequantize` | `N=65536` | 5/40 | 0.0046 | 0.0046 | 0.0046 | **56.99 GB/s** | — | 4.66x | 1.00x | — |
+| `Glacier.Quant` | `1.7.0` | `fp8_e4m3_quantize` | `N=65536` | 5/40 | 0.0363 | 0.0365 | 0.0364 | **7.222 GB/s** | — | 5.93x | 1.09x | Vectorized `AdvSimd` FP8 E4M3 |
+| `Glacier.Quant` | `1.7.0` | `fp8_e4m3_dequantize` | `N=65536` | 5/40 | 0.0160 | 0.0164 | 0.0163 | **16.38 GB/s** | — | 1.53x | **1.12x** | — |
+| `Glacier.Quant` | `1.7.0` | `nariq_dot_tile_row` | `4096 x 16` | 5/40 | 0.0127 | 0.0127 | 0.0145 | **322.52 M rows/s** | 10.32 GFLOPS | 3.08x | 1.01x | — |
+| `Glacier.Formats` | `2.1.0` | `parquet_bloom_filter_check` | `100K lookups` | 5/40 | 0.1022 | 0.1033 | 0.1075 | **978.95 M checks/s** | 0.10 ms | — | 1.01x | — |
+| `Glacier.Formats` | `2.1.0` | `bit_unpack_4bit` | `N=1048576` | 5/40 | 0.1490 | 0.1504 | 0.1555 | **28.15 GB/s (out)** | 3.52 GB/s (in) | — | 1.00x | — |
+| `Glacier.Formats` | `2.1.0` | `bit_unpack_8bit` | `N=1048576` | 5/40 | 0.0509 | 0.0508 | 0.0527 | **82.40 GB/s (out)** | 20.60 GB/s (in) | — | 1.00x | — |
+| `Glacier.Formats` | `2.1.0` | `bit_unpack_16bit` | `N=1048576` | 5/40 | 0.0541 | 0.0546 | 0.0552 | **77.53 GB/s (out)** | 38.76 GB/s (in) | — | 0.95x | — |
+| `Glacier.Formats` | `2.1.0` | `byte_stream_split_encode_f32` | `4 MiB` | 5/40 | 0.0885 | 0.0896 | 0.0952 | **47.42 GB/s** | — | — | **1.17x** | — |
+| `Glacier.Formats` | `2.1.0` | `byte_stream_split_decode_f32` | `4 MiB` | 5/40 | 0.0690 | 0.0694 | 0.0735 | **60.79 GB/s** | — | — | 0.98x | — |
+| `Glacier.Storage` | `1.3.0` | `fastlanes_unpack16_u32` | `1M elems (8-bit)` | 5/40 | 0.0160 | 0.0249 | 0.0184 | **261.33 GB/s (out)** | — | 2.86x | 0.94x | L1-hot single 1 KiB tile reused 1024x |
+| `Glacier.Storage` | `1.3.0` | `fastlanes_unpack8_u64` | `1M elems (12-bit)` | 5/40 | 0.0140 | 0.0213 | 0.0152 | **599.19 GB/s (out)** | — | 2.06x | 0.95x | L1-hot single 1 KiB tile reused 1024x |
+| `Glacier.Graphics` | `2.1.0` | `jpeg_aan_fdct_8x8` | `16384 blocks` | 5/40 | 0.2282 | 0.2280 | 0.2374 | **71.80 M blocks/s** | 0.23 ms | — | 0.99x | — |
+| `Glacier.Graphics` | `2.1.0` | `jpeg_aan_idct_8x8` | `16384 blocks` | 5/40 | 0.2452 | 0.2429 | 0.2462 | **66.81 M blocks/s** | 0.25 ms | — | 0.98x | — |
+| `Glacier.Graphics` | `2.1.0` | `png_apply_paeth` | `1920x1080 RGBA` | 5/30 | 1.0894 | 1.0885 | 1.1175 | **7.614 GB/s** | — | — | 0.96x | — |
+| `Glacier.Graphics` | `2.1.0` | `png_reconstruct_up` | `1920x1080 RGBA` | 5/30 | 0.2424 | 0.2431 | 0.2643 | **34.22 GB/s** | — | — | 0.96x | — |
+| `Glacier.Graphics` | `2.1.0` | `subgroup_exclusive_add_32` | `4 MiB uint32` | 5/40 | 0.1096 | 0.1103 | 0.1228 | **38.25 GB/s** | — | 3.50x | 0.96x | — |
+| `Glacier.Media` | `1.3.0` | `convert_rgb_to_bgr_row` | `1920x1080` | 5/40 | 0.0790 | 0.0872 | 0.0825 | **26,248.1 MP/s** | 78.74 GB/s | — | 0.96x | — |
+| `Glacier.Media` | `1.3.0` | `rgb_to_yuv420p` | `1920x1080` | 5/30 | 0.8317 | 0.8268 | 0.8448 | **2,493.36 MP/s** | 7.480 GB/s | — | **2.86x** | Vectorized NEON BT.601 luma/chroma |
+| `Glacier.Media` | `1.3.0` | `png_select_apply_best_filter` | `1920x1080 RGBA` | 5/25 | 2.6122 | 2.6204 | 2.6436 | **3.175 GB/s** | — | — | **6.89x** | Vectorized NEON filter scoring + encode |
+| `Glacier.Media` | `1.3.0` | `png_unfilter_paeth` | `1920x1080 RGBA` | 5/30 | 7.7722 | 7.7942 | 8.1644 | **1.067 GB/s** | — | — | **2.13x** | `ZeroExtendWideningLower` + libpng Paeth identity |
+| `Glacier.Cluster` | `1.5.0` | `int8_quantize` | `1M floats (4 MiB FP32)` | 5/40 | 0.1297 | 0.1304 | 0.1325 | **32.34 GB/s (FP32)** | — | — | 0.95x | — |
+| `Glacier.Cluster` | `1.5.0` | `int8_dequantize` | `1M floats (4 MiB FP32)` | 5/40 | 0.0556 | 0.0558 | 0.0576 | **75.44 GB/s (FP32)** | — | — | 1.00x | — |
+| `Glacier.Cluster` | `1.5.0` | `fp8_quantize` | `1M floats (4 MiB FP32)` | 5/40 | 0.5970 | 0.6001 | 0.6203 | **7.025 GB/s (FP32)** | — | — | **6.87x** | Vectorized `AdvSimd` FP8 E4M3 quantization |
+| `Glacier.Cluster` | `1.5.0` | `fp8_dequantize` | `1M floats (4 MiB FP32)` | 5/40 | 0.1660 | 0.1666 | 0.1681 | **25.27 GB/s (FP32)** | — | — | 1.07x | — |
+| `Glacier.Clavier` | `1.3.0` | `simd_dot_4096` | `dim=4096 x 1024` | 5/40 | 0.8705 | 0.8737 | 0.8860 | **9.636 GFLOPS** | 38.55 GB/s | — | 1.01x | — |
+| `Glacier.Clavier` | `1.3.0` | `simd_sum_of_squares_4096` | `dim=4096 x 1024` | 5/40 | 0.8739 | 0.9013 | 0.9469 | **9.599 GFLOPS** | 19.20 GB/s | — | 0.99x | — |
+| `Glacier.Sci` | `1.1.0` | `csr_matrix_multiply` | `4096x4096 (nnz=167936, 1.00%)` | 5/40 | 0.0911 | 0.0913 | 0.0944 | **3.689 GFLOPS** | 23.03 GB/s | — | 0.95x | — |
+
+---
+
+## Pass-3 Roofline Findings & Measurement Caveats
+
+- **Metal 4 `simdgroup_matrix` and tiled attention:** Hardware matrix tiles (`32x32` FP32/BF16 and `64x64` FP16) lifted `Glacier.Tensor` FP32 GEMM **`2.40x`** to **`2.61 TFLOPS`** (`0.822 ms`), FP16 GEMM **`2.11x`** to **`4.14 TFLOPS`** (`4.148 ms`), and FlashAttention **`5.66x`** to **`549.73 GFLOPS`** (`0.977 ms`). In `Glacier.Inference`, `gqa_decode_attention_f32` accelerated **`6.31x`** to **`29.82 GB/s`** (`0.142 ms`), while packed 128-byte/simdgroup `uint` loads pushed `matvec_q4_k` to **`51.12 GB/s`** (`0.185 ms`, **`1.30x`**). `Glacier.Onnx` `onnx_conv2d` jumped **`3.36x`** to **`694.12 GFLOPS`**.
+- **ARMv8 `PMULL` GHASH and multi-core P-core scaling (`Glacier.Codec`):** Stitched 8-way `Aes.Arm64` + `PMULL` carryless multiplication paired with a 4-P-core Dekker spin-then-sleep parallel engine (`4 MiB` chunks for `>= 8 MiB` payloads) lifted `16 MiB` `aes_256_gcm_encrypt` **`114.84x`** (`152.07` -> **`17,463.4 MB/s`**, `0.916 ms`) and `aes_256_gcm_decrypt` **`43.02x`** (`152.19` -> **`6,546.9 MB/s`**, `2.444 ms`).
+- **ARM64 NEON vectorization across tabular, cluster, tensor, and media kernels:**
+  1. `Glacier.Polaris` two-phase `Vector128` predicate masks and 64-index bulk stores cut 10M-row `Int64` filtering **`4.09x`** vs Pass-2 (`4.84` -> **`1.18 ms`**), taking #1 across all 5 fleet hosts.
+  2. `Glacier.Cluster` `fp8_quantize` replaced scalar quantization (`1.023 GB/s`) with vectorized `AdvSimd` E4M3 packing (**`7.025 GB/s`**, **`6.87x`**).
+  3. `Glacier.Media` vectorized `png_select_apply_best_filter` (**`3.175 GB/s`**, **`6.89x`**), `rgb_to_yuv420p` (**`2,493.36 MP/s`**, **`2.86x`**), and 4-byte `png_unfilter_paeth` (**`1.067 GB/s`**, **`2.13x`**).
+  4. `Glacier.Tensor` `AdvSimd.Arm64` `8x12` (24-accumulator) micro-kernels lifted `1024³` CPU GEMM **`1.76x`** vs Pass-2 (`320.9` -> **`566.1 GFLOPS`**).
+- **Single-dispatch commit overhead vs UMA bandwidth:** Back-to-back unbatched `Glacier.Gpu` `vector_add` calls cost **`107.56 us/dispatch`** (`90.62–107.56 us` commit+wait round-trip), whereas resident `64 MiB/vec` zero-copy `MTLStorageModeShared` buffers sustain **`133.75 GB/s`**. Encoding multi-kernel graphs into a single `MTLCommandBuffer` amortizes commit latency across entire forward passes.
+- **Scope caveats:**
+  1. `Glacier.Storage` `FastLanesBitUnpacker` figures (**`261.33 GB/s`** `u32`, **`599.19 GB/s`** `u64`) repeat an L1-hot `1 KiB` tile `1,024` times rather than streaming from cold DRAM.
+  2. Headless CLI benchmarks did not exercise GUI presentation swapchains (`MetalSwapchain`, `MetalMobileSwapchain`).
 
 ---
 
 ## Published NuGet Release Wave (2026-12-21)
 
-All 22 updated repositories completed topological rollout (Waves 0–4) with 24 published packages verified live on `nuget.org` alongside pre-existing `Glacier.Polaris 1.2.11`.
+All 22 updated repositories completed topological rollout (Waves 0–4) with 24 published packages live on `nuget.org` alongside `Glacier.Polaris 1.2.11`.
 
 | Wave | Repository | Published NuGet Version | Companion In-Repo Packages |
 | :---: | :--- | :---: | :--- |
