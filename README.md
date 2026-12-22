@@ -20,7 +20,7 @@ Conventional data science and AI stacks stitch incompatible C, C++, Rust, and Py
 
 Glacier runs every layer natively on **.NET 10**:
 - **Zero-Copy Shared Address Space:** Columnar Arrow-aligned buffers, Parquet v2 / standard `ARROW1` streams, `Span<T>` image frames, CSR knowledge graphs, and unmanaged tensor slabs share memory directly in-process.
-- **Bare-Metal Multi-Vendor GPU & NPU Fabric:** SIMD kernels (`Vector512<T>`, `Vector256<T>`, AVX-512, AVX-VNNI, ARM64 NEON `AdvSimd.Arm64`) pair with unified `Glacier.Gpu v2.1.0` compute paths across NVIDIA CUDA PTX, AMD ROCm/HIP COv5 `.hsaco` (`gfx1100`/`gfx1150`/`gfx1200`/`gfx90a`/`gfx942`), Vulkan 1.3 SPIR-V, Direct3D 12 / DirectML, Apple Silicon M6 Metal 4 (`MTLGPUFamilyApple11`, zero-copy `MTLStorageModeShared` UMA), and AMD XDNA 2 NPUs (`XdnaNpuDriver` XRT / `amdxdna` + `FastFlowLM v1.0.17` sidecar).
+- **Bare-Metal Multi-Vendor GPU & NPU Fabric:** SIMD kernels (`Vector512<T>`, `Vector256<T>`, AVX-512, AVX-VNNI, ARM64 NEON `AdvSimd.Arm64`) pair with unified `Glacier.Gpu v2.1.0` compute paths across NVIDIA CUDA PTX, AMD ROCm/HIP 7-arch COv5 `.hsaco` (`gfx1100`/`gfx1150`/`gfx1200`/`gfx1201`/`gfx90a`/`gfx942`/`gfx950` WMMA & MFMA), Vulkan 1.3 SPIR-V, Direct3D 12 / DirectML, Apple Silicon M6 Metal 4 (`MTLGPUFamilyApple11` Neural Accelerators, zero-copy `MTLStorageModeShared` UMA), and AMD XDNA 2 NPUs (`XdnaNpuDriver` XRT / `amdxdna` + `FastFlowLM v1.0.17` sidecar).
 - **Native AOT & Deterministic Memory:** Core engines target `<IsAotCompatible>true</IsAotCompatible>` with `<EnableTrimAnalyzer>true</EnableTrimAnalyzer>` and `<EnableAotAnalyzer>true</EnableAotAnalyzer>`, enforcing steady-state `0 B` heap allocation guarantees on hot paths.
 
 ---
@@ -35,8 +35,8 @@ All figures below are physically measured in `Release` mode across the 5-machine
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | **Host Laptop** *(HX 370 + RTX 4060 8 GB, Win11)* | `Qwen3-4B` (`Q4_K_M`, CUDA) | **`56.0 ms`** | **`85.9 tok/s`** | **`1.55 s`** *(`128` tok)* | `2.02 ms` | `6.73 GB/s` *(`1 MB`)* | **`7.69 TFLOPS`** |
 | **Beast Desktop** *(R5 5500 + RTX 3060 12 GB, Win11)* | `Qwen3-4B` / `TwIL-8B` / `Bonsai-27B` | `90–141 ms` | **`71.0`** / `48.2` / `59.4` | `3.23 s` *(`128`t `8B`)* | `3.50 ms` | `3.15 GB/s` *(`1 MB`)* | `3.56 TFLOPS` |
-| **Apple M6** *(12C ARM64 + Metal 4 `Apple11`, 32 GiB UMA)* | `Qwen3-4B` (`Q4_K_M`, Metal 4) | `237.3 ms` | **`45.6 tok/s`** | **`3.05 s`** *(`128` tok)* | **`1.18 ms`** | **`17.5 GB/s`** *(`16 MiB`)* / **`7.84`** *(`1 MB`)* | `2.61 TFLOPS` *(`4.14` FP16)* |
-| **EVO-X1** *(HX 370 + Radeon 890M 64 GB, Fedora 45)* | `Qwen3.6-35B-A3B` (`Q4_K_M` MTP-3, Vk) | `239.1 ms` | **`43.4 tok/s`** | `403.3 s` *(30-task V2)* | `1.84 ms` | `6.49 GB/s` *(`1 MB`)* | `1.18 TFLOPS` *(HIP)* |
+| **Apple M6** *(12C ARM64 + Metal 4 `Apple11`, 32 GiB UMA)* | `Qwen3-4B` (`Q4_K_M`, Metal 4) | `237.3 ms` | **`45.6 tok/s`** | **`3.05 s`** *(`128` tok)* | **`1.18 ms`** | **`61.9 GB/s`** *(`16 MiB`)* / **`42.3`** *(`1 MB`)* | `3.55 TFLOPS` *(`16.9` FP16 `2K`)* |
+| **EVO-X1** *(HX 370 + Radeon 890M 64 GB, Fedora 45)* | `Qwen3.6-35B-A3B` (`Q4_K_M` MTP-3, Vk) | `239.1 ms` | **`43.4 tok/s`** | `403.3 s` *(30-task V2)* | `1.84 ms` | `6.49 GB/s` *(`1 MB`)* | `3.61 TFLOPS` *(`9.36` FP16 HIP)* |
 | **AMD XDNA 2 NPU** *(HX 370 Win11 & Fedora 45, `flm 1.0.17`)* | `bonsai:8b` (`Q1_0`) · `qwen3:0.6b` | `322.8 ms` | **`39.2`** · **`101.4 tok/s`** | `41.4 ms` *(`256d` emb)* | — *(NPU sidecar)* | — *(NPU sidecar)* | `8x6` AIE2P tiles |
 | **MinisForum64** *(6900HX + Radeon 680M 64 GB, Win11)* | `Qwen3.5-35B-A3B` (Vk) · `Qwen3-4B` | `130.8 tok/s pp` | **`24.4`** · `20.0 tok/s` | `441.9 s` *(12-task V3)* | `2.74 ms` | `3.71 GB/s` *(`1 MB`)* | `1.20 TFLOPS` |
 
