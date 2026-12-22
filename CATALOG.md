@@ -101,6 +101,6 @@ Every active, non-archived public repository under [`github.com/ian-cowley`](htt
 
 | Repository | Version | Tier | Purpose |
 | :--- | :---: | :---: | :--- |
-| **[Glacier.Codec](https://github.com/ian-cowley/Glacier.Codec)** | `v1.8.0` | 1 | Hardware-accelerated crypto and compression (BLAKE3, SHA-256, AES-GCM, Argon2id, ML-KEM, Zstd, LZ4) over `Span<byte>` with CUDA, HIP, Metal 4 (`Apple11`), and `Aes.Arm64` paths. |
+| **[Glacier.Codec](https://github.com/ian-cowley/Glacier.Codec)** | `v1.8.0` | 1 | Hardware-accelerated crypto and compression (BLAKE3, SHA-256, AES-GCM, Argon2id, ML-KEM, Zstd, LZ4) over `Span<byte>` with CUDA, HIP, Metal 4 (`Apple11`), `Aes.Arm64`, and 2-`PMULL` Montgomery GHASH paths. |
 | **[Glacier.Shield](https://github.com/ian-cowley/Glacier.Shield)** | `v1.x` | 4 | Read-only Native AOT post-quantum cryptography (`glacier-pqc`) TLS/SSH scanner and migration advisor. |
 | **[Glacier.Remote](https://github.com/ian-cowley/Glacier.Remote)** | `v1.x` | 4 | Zero-allocation P2P LAN remote desktop engine (DXGI/NVENC on Windows, PipeWire/uinput on Linux, Avalonia UI). |
