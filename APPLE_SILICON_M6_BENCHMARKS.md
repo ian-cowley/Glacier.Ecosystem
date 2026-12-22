@@ -28,15 +28,15 @@ All values below come from physical `Release` executions across the 5-machine ha
 
 | Machine | GPU Backend | GPU GEMM `1024³` FP32 | CPU GEMM `1024³` | AES-256-GCM 1 MB (Enc / Dec) | Sum 10M `Int64` | Filter 10M `Int64` | KMeans Fit (`50k×10`) | KMeans Predict | KDE (`100k×200`) |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Apple M6** *(12C ARM64, 32 GiB UMA, macOS 27.3)* | Metal 4 (`Apple11`) | `2.61 TFLOPS` (`0.822 ms`) | `566.1 GFLOPS` (`3.79 ms`) | **`7.84 / 5.88 GB/s`** | **`0.530 ms`** | **`1.18 ms`** | **`5.24 ms`** | **`383.4 M/s`** (`0.130 ms`) | `1.40 ms` |
+| **Apple M6** *(12C ARM64, 32 GiB UMA, macOS 27.3)* | Metal 4 (`Apple11`) | `3.55 TFLOPS` (`0.605 ms`) | `566.1 GFLOPS` (`3.79 ms`) | **`42.26 / 32.80 GB/s`** | **`0.530 ms`** | **`1.18 ms`** | **`5.24 ms`** | **`383.4 M/s`** (`0.130 ms`) | `1.40 ms` |
 | **Host Laptop** *(HX 370 12C/24T, 32 GB, Win11)* | RTX 4060 (CUDA / D3D12) + 890M | **`7.69 TFLOPS`** CUDA (`0.279 ms`) | **`621.5 GFLOPS`** (`3.46 ms`) | `6.73 / 5.51 GB/s` | `1.19 ms` | `2.02 ms` | `8.87 ms` | `109.9 M/s` (`0.46 ms`) | `1.45 ms` |
-| **EVO-X1 Fedora** *(HX 370 12C/24T, 48 GB, Linux)* | Radeon 890M (HIP / RADV) | `1.18 TFLOPS` HIP (`1.819 ms`)* | `492.2 GFLOPS` (`4.36 ms`) | `6.49 / 5.57 GB/s` | `1.22 ms` | `1.84 ms` | `13.61 ms` | `82.0 M/s` (`0.61 ms`) | **`1.29 ms`** |
+| **EVO-X1 Fedora** *(HX 370 12C/24T, 48 GB, Linux)* | Radeon 890M (HIP / RADV) | `3.61 TFLOPS` HIP (`0.595 ms`)* | `492.2 GFLOPS` (`4.36 ms`) | `6.49 / 5.57 GB/s` | `1.22 ms` | `1.84 ms` | `13.61 ms` | `82.0 M/s` (`0.61 ms`) | **`1.29 ms`** |
 | **Beast** *(R5 5500 6C/12T, 64 GB DDR4, Win11)* | RTX 3060 12 GB (D3D12) | `3.56 TFLOPS` D3D12 (`0.603 ms`) | `231.7 GFLOPS` (`9.27 ms`) | `3.15 / 3.34 GB/s` | `1.89 ms` | `3.50 ms` | `7.83 ms` | `94.2 M/s` (`0.53 ms`) | `3.53 ms` |
 | **MinisForum64** *(6900HX 8C/16T, 64 GB DDR5, Win11)* | Radeon 680M (D3D12) | `1.20 TFLOPS` D3D12 (`1.785 ms`) | `283.4 GFLOPS` (`7.58 ms`) | `3.71 / 3.99 GB/s` | `1.64 ms` | `2.74 ms` | `6.57 ms` | `126.0 M/s` (`0.40 ms`) | `2.39 ms` |
 
-*\*EVO-X1 Radeon 890M HIP figure is from `Glacier.Tensor` on `gfx1150` (`1,180.7 GFLOPS`); on Windows 11 D3D12, the same Radeon 890M silicon reaches `1.59 TFLOPS` at `1024³`.*
+*\*EVO-X1 Radeon 890M HIP figure reflects `Glacier.Tensor` padded-LDS `gemm_fp32` on ROCm 7.2 (`3.61 TFLOPS` at `1024³`, `9.36 / 9.40 TFLOPS` FP16/BF16 WMMA at `2048³`, and `0.507 ms` FlashAttention); on Windows 11 `amdhip64_7.dll`, Radeon 890M reaches `2.71 TFLOPS` at `1024³` and `4.04 TFLOPS` at `2048³`. Apple M6 Metal 4 reaches `4.77 TFLOPS` FP32 (`2048³`), `16.63–16.87 TFLOPS` FP16/BF16 (`2048³`), and `19.34 TFLOPS` FP16 (`4096³`).*
 
-Apple M6 leads the 5-machine fleet in **5 of 8 columns**: 1 MB AES-256-GCM (`7.84 / 5.88 GB/s`, rising to **`17.5 / 6.5 GB/s`** across 4 P-cores on `16 MiB`), 10M-row `Int64` Sum (`0.530 ms`, min `0.494 ms`), 10M-row `Int64` Filter (`1.18 ms`, min `1.07 ms`, **`1.56x`** faster than #2), `KMeans.Fit` (`5.24 ms`), and `KMeans.Predict` (`383.4 M/s`, peak `410.8 M/s`, **`3.04x`** faster than #2).
+Apple M6 leads the 5-machine fleet in **5 of 8 columns**: 1 MB AES-256-GCM (**`42.26 / 32.80 GB/s`**, **`6.28x`** faster than #2 and rising to **`61.89 / 43.98 GB/s`** SI across 10 workers on `16 MiB`), 10M-row `Int64` Sum (`0.530 ms`, min `0.494 ms`), 10M-row `Int64` Filter (`1.18 ms`, min `1.07 ms`, **`1.56x`** faster than #2), `KMeans.Fit` (`5.24 ms`), and `KMeans.Predict` (`383.4 M/s`, peak `410.8 M/s`, **`3.04x`** faster than #2).
 
 ---
 
@@ -68,9 +68,9 @@ Each case ran warmup iterations followed by timed steady-state iterations using 
 | :--- | :---: | :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
 | `Glacier.Gpu` | `2.1.0` | `dispatch_latency_vector_add` | `N=4096, 500 dispatches` | 1/5 | 53.7793 | 55.5973 | 62.8211 | **107.56 us/dispatch** | — | 0.84x | Back-to-back commit+wait round-trip |
 | `Glacier.Gpu` | `2.1.0` | `vector_add_fp32_uma` | `64 MiB/vec (192 MiB total)` | 5/30 | 1.5052 | 1.5058 | 1.5555 | **133.75 GB/s** | — | 1.05x | Zero-copy `MTLStorageModeShared` |
-| `Glacier.Tensor` | `2.1.0` | `gemm_fp32` | `1024x1024x1024` | 5/30 | 0.8216 | 0.8201 | 0.8470 | **2,613.62 GFLOPS** | 2.614 TFLOPS | **2.40x** | `GpuAccelerator.AcceleratedMatMul` (`simdgroup_matrix` `32x32`) |
-| `Glacier.Tensor` | `2.1.0` | `gemm_fp16` | `2048x2048x2048` | 5/25 | 4.1478 | 4.1473 | 4.1609 | **4.142 TFLOPS** | 4,141.92 GFLOPS | **2.11x** | `GpuAccelerator.AcceleratedMatMul<Half>` (`64x64` tiled) |
-| `Glacier.Tensor` | `2.1.0` | `flash_attention_f32` | `B=1,H=8,S=512,D=64` | 5/25 | 0.9766 | 0.9991 | 1.1467 | **549.73 GFLOPS** | 0.98 ms | **5.66x** | Non-causal `FlashAttentionKernels.Forward` (Metal) |
+| `Glacier.Tensor` | `2.1.0` | `gemm_fp32` | `1024x1024x1024` | 5/30 | 0.6051 | 0.6044 | 0.6204 | **3,548.97 GFLOPS** | 3.549 TFLOPS | **3.26x** | Zero-copy 16 KiB UMA + `simdgroup_matrix` (`4.77 TF` @ `2048³`) |
+| `Glacier.Tensor` | `2.1.0` | `gemm_fp16` | `2048x2048x2048` | 5/25 | 1.0331 | 1.0362 | 1.0752 | **16.629 TFLOPS** | 16,629.43 GFLOPS | **8.47x** | Metal 4 `matmul2d` Neural Accel (`16.87 TF` res, `19.34 TF` @ `4096³`) |
+| `Glacier.Tensor` | `2.1.0` | `flash_attention_f32` | `B=1,H=8,S=512,D=64` | 5/25 | 0.9015 | 0.9259 | 1.0591 | **595.53 GFLOPS** | 0.90 ms | **6.13x** | Zero-copy 16 KiB `FlashAttentionKernels.Forward` (Metal) |
 | `Glacier.Inference` | `1.16.0` | `matvec_fp16` | `4096x4096` | 5/40 | 0.3633 | 0.3659 | 0.3919 | **92.45 GB/s** | 363.30 us | **1.11x** | Warm UMA resident |
 | `Glacier.Inference` | `1.16.0` | `matvec_q8_0` | `4096x4096` | 5/40 | 0.2536 | 0.2551 | 0.2869 | **70.42 GB/s** | 253.60 us | **1.21x** | Warm UMA resident (34B/32-elem block) |
 | `Glacier.Inference` | `1.16.0` | `matvec_q4_k` | `4096x4096` | 5/40 | 0.1852 | 0.1910 | 0.1916 | **51.12 GB/s** | 185.25 us | **1.30x** | Warm UMA resident (packed 128B/simdgroup `uint` loads) |
@@ -118,8 +118,8 @@ Each case ran warmup iterations followed by timed steady-state iterations using 
 
 | Repo | Version | Benchmark | Shape | Warmup/Iters | Median (ms) | Mean (ms) | p95 (ms) | Primary | Secondary | vs Base | Notes |
 | :--- | :---: | :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
-| `Glacier.Codec` | `1.8.0` | `aes_256_gcm_encrypt` | `16 MiB` | 5/25 | 0.9162 | 1.3216 | 2.3655 | **17,463.4 MB/s** | 18.31 GB/s | **114.84x** | `Aes.Arm64` + 8-way `PMULL` GHASH (4 P-cores, 4 MiB chunks) |
-| `Glacier.Codec` | `1.8.0` | `aes_256_gcm_decrypt` | `16 MiB` | 5/25 | 2.4439 | 2.1143 | 3.9201 | **6,546.91 MB/s** | 6.865 GB/s | **43.02x** | `Aes.Arm64` + 8-way `PMULL` GHASH (Dekker spin-then-sleep) |
+| `Glacier.Codec` | `1.8.0` | `aes_256_gcm_encrypt` | `16 MiB` | 5/25 | 0.2711 | 0.2724 | 0.2828 | **59,022.5 MB/s** | 61.89 GB/s | **388.13x** | Stitched `Aes.Arm64` + 2-`PMULL` GHASH (10-worker `64 KiB` dynamic tiles) |
+| `Glacier.Codec` | `1.8.0` | `aes_256_gcm_decrypt` | `16 MiB` | 5/25 | 0.3815 | 0.4048 | 0.5190 | **41,944.3 MB/s** | 43.98 GB/s | **275.60x** | Zero-sleep `Claimed`-spin + 2-`PMULL` GHASH (`Output == null` Phase 1) |
 
 ---
 
@@ -166,8 +166,8 @@ Each case ran warmup iterations followed by timed steady-state iterations using 
 
 ## Pass-3 Roofline Findings & Measurement Caveats
 
-- **Metal 4 `simdgroup_matrix` and tiled attention:** Hardware matrix tiles (`32x32` FP32/BF16 and `64x64` FP16) lifted `Glacier.Tensor` FP32 GEMM **`2.40x`** to **`2.61 TFLOPS`** (`0.822 ms`), FP16 GEMM **`2.11x`** to **`4.14 TFLOPS`** (`4.148 ms`), and FlashAttention **`5.66x`** to **`549.73 GFLOPS`** (`0.977 ms`). In `Glacier.Inference`, `gqa_decode_attention_f32` accelerated **`6.31x`** to **`29.82 GB/s`** (`0.142 ms`), while packed 128-byte/simdgroup `uint` loads pushed `matvec_q4_k` to **`51.12 GB/s`** (`0.185 ms`, **`1.30x`**). `Glacier.Onnx` `onnx_conv2d` jumped **`3.36x`** to **`694.12 GFLOPS`**.
-- **ARMv8 `PMULL` GHASH and multi-core P-core scaling (`Glacier.Codec`):** Stitched 8-way `Aes.Arm64` + `PMULL` carryless multiplication paired with a 4-P-core Dekker spin-then-sleep parallel engine (`4 MiB` chunks for `>= 8 MiB` payloads) lifted `16 MiB` `aes_256_gcm_encrypt` **`114.84x`** (`152.07` -> **`17,463.4 MB/s`**, `0.916 ms`) and `aes_256_gcm_decrypt` **`43.02x`** (`152.19` -> **`6,546.9 MB/s`**, `2.444 ms`).
+- **Metal 4 `matmul2d` Neural Accelerators, `simdgroup_matrix`, and zero-copy 16 KiB UMA:** Two-tier MSL kernels (`mpp::tensor_ops::matmul2d` with IEEE FP32 `cooperative_tensor` accumulation on `Apple10`/`Apple11` plus 2D-swizzled `64x64` zero-spill `simdgroup_matrix`) paired with cached 16 KiB page-aligned `newBufferWithBytesNoCopy:` UMA binding lifted `Glacier.Tensor` FP32 GEMM **`3.26x`** to **`3.55 TFLOPS`** (`0.605 ms` at `1024³`; **`4.77 TFLOPS`** at `2048³`), FP16 GEMM **`8.47x`** to **`16.63 TFLOPS`** (`1.033 ms` at `2048³`, **`16.87 TFLOPS`** resident, and **`19.34 TFLOPS`** at `4096³`), BF16 GEMM to **`8.81 / 16.77 TFLOPS`** resident (`1024³` / `2048³`), and FlashAttention **`6.13x`** to **`595.53 GFLOPS`** (`0.902 ms`). In `Glacier.Inference`, `gqa_decode_attention_f32` accelerated **`6.31x`** to **`29.82 GB/s`** (`0.142 ms`), while packed 128-byte/simdgroup `uint` loads pushed `matvec_q4_k` to **`51.12 GB/s`** (`0.185 ms`, **`1.30x`**). `Glacier.Onnx` `onnx_conv2d` jumped **`3.36x`** to **`694.12 GFLOPS`**.
+- **ARMv8 2-`PMULL` Montgomery GHASH and dynamic work-stealing (`Glacier.Codec`):** Unrolled 15-register `Aes.Arm64` CTR + 2-`PMULL` Montgomery reduction (`0xC200_0000_0000_0000UL`), user-space `Claimed`-spin barrier reuse, 6-big-core static chunks (`256 KiB .. < 4 MiB`), and 10-worker `64 KiB` dynamic work-stealing tiles (`>= 4 MiB`) lifted `16 MiB` `aes_256_gcm_encrypt` **`388.13x`** (`152.07` -> **`59,022.5 MB/s`**, `61.89 GB/s` SI, `0.271 ms`) and `aes_256_gcm_decrypt` **`275.60x`** (`152.19` -> **`41,944.3 MB/s`**, `43.98 GB/s` SI, `0.382 ms`), while `1 MB` throughput reached **`42.26 / 32.80 GB/s`** (`0 B` steady heap alloc).
 - **ARM64 NEON vectorization across tabular, cluster, tensor, and media kernels:**
   1. `Glacier.Polaris` two-phase `Vector128` predicate masks and 64-index bulk stores cut 10M-row `Int64` filtering **`4.09x`** vs Pass-2 (`4.84` -> **`1.18 ms`**), taking #1 across all 5 fleet hosts.
   2. `Glacier.Cluster` `fp8_quantize` replaced scalar quantization (`1.023 GB/s`) with vectorized `AdvSimd` E4M3 packing (**`7.025 GB/s`**, **`6.87x`**).
