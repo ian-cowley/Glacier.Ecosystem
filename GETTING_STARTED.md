@@ -30,14 +30,14 @@ Choose one entry point based on what you want to ship today:
 
 | If You Want To... | Start With | Install / Launch Command |
 | :--- | :--- | :--- |
-| Filter, join, and store Arrow columns or Parquet v2 (`Zstd`/Bloom) | **[Glacier.Polaris](https://github.com/ian-cowley/Glacier.Polaris)** + **[Glacier.Formats](https://github.com/ian-cowley/Glacier.Formats)** (`v2.0.0`) | `dotnet add package Glacier.Polaris` & `dotnet add package Glacier.Formats` |
+| Filter, join, and store Arrow columns or Parquet v2 (`Zstd`/Bloom) | **[Glacier.Polaris](https://github.com/ian-cowley/Glacier.Polaris)** (`v1.2.11`) + **[Glacier.Formats](https://github.com/ian-cowley/Glacier.Formats)** (`v2.1.0`) | `dotnet add package Glacier.Polaris` & `dotnet add package Glacier.Formats` |
 | Query `DataFrame`s and files with CTEs and window functions | **[Glacier.Sql](https://github.com/ian-cowley/Glacier.Sql)** (`v2.0.0`) | `dotnet add package Glacier.Sql` |
-| Train histogram GBDTs (GOSS/EFB) with `0.0 B/op` TreeSHAP | **[Glacier.ML](https://github.com/ian-cowley/Glacier.ML)** (`v2.0.0`) | `dotnet add package Glacier.ML` |
-| Run Opset 21–23 ONNX, `MatMulNBits`, and `0 B` `ExecutionWorkspace` | **[Glacier.Onnx](https://github.com/ian-cowley/Glacier.Onnx)** (`v2.0.0`) | `dotnet add package Glacier.Onnx` |
+| Train histogram GBDTs (GOSS/EFB) with `0.0 B/op` TreeSHAP | **[Glacier.ML](https://github.com/ian-cowley/Glacier.ML)** (`v2.1.0`) | `dotnet add package Glacier.ML` |
+| Run Opset 21–23 ONNX, `MatMulNBits`, and `0 B` `ExecutionWorkspace` | **[Glacier.Onnx](https://github.com/ian-cowley/Glacier.Onnx)** (`v2.1.0`) | `dotnet add package Glacier.Onnx` |
 | Build Native AOT Flexbox/Grid UIs with D3D12/Vulkan swapchains | **[Glacier.Desktop](https://github.com/ian-cowley/Glacier.Desktop)** (`v2.0.0`) | `dotnet add package Glacier.Desktop` |
-| Run SIMD/GPU image filters, 3D stereo, and neural CV (`YOLO`/`OCR`) | **[Glacier.Vision](https://github.com/ian-cowley/Glacier.Vision)** (`v2.0.0`) | `dotnet add package Glacier.Vision` (or `Glacier.Vision.Neural`) |
+| Run SIMD/GPU image filters, 3D stereo, and neural CV (`YOLO`/`OCR`) | **[Glacier.Vision](https://github.com/ian-cowley/Glacier.Vision)** (`v2.1.0`) | `dotnet add package Glacier.Vision` (or `Glacier.Vision.Neural`) |
 | Explore C#, SQL 2.0, reactive widgets, and live plots | **[Glacier.Notebook](https://github.com/ian-cowley/Glacier.Notebook)** (`v2.0.0`) | `git clone` + `dotnet run` (see Section 4) |
-| Run local GGUF LLMs on CPU SIMD or CUDA/Vulkan/D3D12/HIP | **[Glacier.Inference](https://github.com/ian-cowley/Glacier.Inference)** | `dotnet add package Glacier.Inference` or `dotnet tool install --global Glacier.Inference.Cli` |
+| Run local GGUF LLMs on CPU SIMD or CUDA/Metal 4/Vulkan/D3D12/HIP/XDNA 2 | **[Glacier.Inference](https://github.com/ian-cowley/Glacier.Inference)** (`v1.16.0`) | `dotnet add package Glacier.Inference` or `dotnet tool install --global Glacier.Inference.Cli` |
 
 ---
 
@@ -69,7 +69,7 @@ Console.WriteLine(summary);
 
 Run it with `dotnet run -c Release`. You now have an Apache Arrow-aligned columnar DataFrame running natively on `.NET 10` without GC-heavy row objects—and without waiting five minutes for a container image to build.
 
-### Alternative A: Run `Glacier.Onnx 2.0` (`0 B` Steady State)
+### Alternative A: Run `Glacier.Onnx 2.1` (`0 B` Steady State)
 
 If you picked `Glacier.Onnx`, swap the package reference to `Glacier.Onnx` and compile an in-memory Opset 21–23 graph in eight lines:
 

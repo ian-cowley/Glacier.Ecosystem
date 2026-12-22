@@ -135,11 +135,11 @@ flowchart BT
   'fontFamily': 'Inter, Segoe UI, sans-serif'
 }}}%%
 sequenceDiagram
-    participant Src as Glacier.Scrape 2.0 / Formats 2.0
+    participant Src as Glacier.Scrape 2.0 / Formats 2.1
     participant DF as Glacier.Polaris + Sql 2.0
-    participant Math as Glacier.Sci / ML 2.0 / Vision 2.0 / Tensor 2.0
-    participant Viz as Glacier.Plot 2.0 / Notebook 2.0
-    participant Mem as Glacier.Vector 2.0 / Rag / Inference
+    participant Math as Glacier.Sci 1.1 / ML 2.1 / Vision 2.1 / Tensor 2.1
+    participant Viz as Glacier.Plot 2.1 / Notebook 2.0
+    participant Mem as Glacier.Vector 2.1 / Rag / Inference 1.16
 
     Src->>DF: Emit SoA rows / Parquet v2 / ARROW1 spans
     DF->>Math: Pass contiguous column ReadOnlySpan<double> / GpuBuffer<T>
@@ -154,9 +154,9 @@ sequenceDiagram
 
 | Deployment Profile | Target Components | Distribution Form |
 | :--- | :--- | :--- |
-| **Library NuGet Consumption** | Tier 0–3 engines (`Polaris`, `Formats 2.0`, `Sql 2.0`, `Sci`, `Vision 2.0`, `Onnx 2.0`, `Scrape 2.0`, `Tensor 2.0`, `Data 2.0`, `Rag`) | NuGet packages (`PackageReference` / local `ProjectReference`) |
+| **Library NuGet Consumption** | Tier 0–3 engines (`Polaris`, `Formats 2.1`, `Sql 2.0`, `Sci 1.1`, `Vision 2.1`, `Onnx 2.1`, `Scrape 2.0`, `Tensor 2.1`, `Data 2.0`, `Rag`) | NuGet packages (`PackageReference` / local `ProjectReference`) |
 | **Serverless / Edge CLI** | `Glacier.Cli`, `Glacier.Scrape.Cli`, `Glacier.Onnx.Cli`, `Glacier.Vision.Cli`, `Glacier.Shield`, `Glacier.Forge`, `Glacier.Pdf` | Native AOT single-file binary (`<EnableTrimAnalyzer>`, `<EnableAotAnalyzer>`, `<15 ms` startup) |
-| **Desktop Workbenches** | `Glacier.Notebook 2.0`, `Glacier.Studio`, `SpanCoder`, `Glacier.Vision 2.0`, `Glacier.Scrape 2.0`, `Glacier.Desktop 2.0`, `Glacier.Remote` | `Photino.Blazor`, `Avalonia 11`, or retained `D3D12`/`Vulkan` swapchain binaries |
+| **Desktop Workbenches** | `Glacier.Notebook 2.0`, `Glacier.Studio`, `SpanCoder`, `Glacier.Vision 2.1`, `Glacier.Scrape 2.0`, `Glacier.Desktop 2.0`, `Glacier.Remote` | `Photino.Blazor`, `Avalonia 11`, or retained `D3D12`/`Vulkan` swapchain binaries |
 | **Distributed GPU Fleet** | `Glacier.Serve`, `Glacier.Cluster`, `Glacier.Data 2.0` (`FsdpShardGroup`), `Glacier.Inference`, `Glacier.Engine` | Coordinator + Worker nodes over binary `System.IO.Pipelines` framing |
 
 ---
@@ -213,7 +213,7 @@ classDiagram
 
 ## 11. Risks and Technical Debt
 
-- **Windows/Linux Driver Parity & Apple Silicon Verification:** NVIDIA CUDA PTX (`sm_89`), AMD ROCm/HIP Code Object V5 `.hsaco` (`gfx1100`, `gfx1150`, `gfx1200`, `gfx90a`, `gfx942`), Vulkan 1.3 SPIR-V, and Direct3D 12 are hardware-verified on Windows 11. On `2026-12-21`, compute and NEON paths across 20 backend repositories (plus `Glacier.Compute`) were hardware-verified on Apple M6 (`macOS 27.3`, `MTLGPUFamilyApple11`, `AdvSimd.Arm64`, 32 GiB UMA); see [APPLE_SILICON_M6_BENCHMARKS.md](APPLE_SILICON_M6_BENCHMARKS.md). Explicit `GpuTarget` requests throw `PlatformNotSupportedException` rather than spoofing CPU fallback. Two ARM64 gaps remain open: `Glacier.Codec` GHASH runs scalar outside x86-64 `PCLMULQDQ`, and `Glacier.Cluster` `fp8_quantize` uses a scalar loop. GUI swapchains (`MetalSwapchain`, `MetalMobileSwapchain`) were not tested in the headless M6 suite.
+- **Windows/Linux Driver Parity & Apple Silicon Verification:** NVIDIA CUDA PTX (`sm_89`), AMD ROCm/HIP Code Object V5 `.hsaco` (`gfx1100`, `gfx1150`, `gfx1200`, `gfx90a`, `gfx942`), Vulkan 1.3 SPIR-V, Direct3D 12, and AMD XDNA 2 NPU sidecars (`FastFlowLM v1.0.17`) are hardware-verified on Windows 11 and Fedora 45 Linux. On `2026-12-22` (Pass-3 Final), Metal 4 (`MTLGPUFamilyApple11` Neural Accelerators, zero-copy 16 KiB `MTLStorageModeShared` UMA, batched `Qwen2MetalModel` `MTLCommandBuffer` dispatch), ARMv8 2-`PMULL` Montgomery GHASH (`Glacier.Codec 1.8.0`), and ARM64 NEON (`AdvSimd.Arm64`, including vectorized FP8 E4M3 quantization in `Glacier.Cluster 1.5.0`) completed **81 / 81** hardware benchmarks across 20 backend repositories (plus `Glacier.Polaris` and `Glacier.Compute`) on Apple M6 (`macOS 27.3`, 32 GiB UMA); see [APPLE_SILICON_M6_BENCHMARKS.md](APPLE_SILICON_M6_BENCHMARKS.md). Explicit `GpuTarget` requests throw `PlatformNotSupportedException` rather than spoofing CPU fallback. GUI presentation swapchains (`MetalSwapchain`, `MetalMobileSwapchain`) were not exercised in the headless M6 CLI suite.
 - **Offline Multi-Repo NuGet Graph:** Standalone builds resolve peer Glacier packages from GitHub Packages or local sibling checkouts via `UseLocalProjectReferences`.
 
 ---
